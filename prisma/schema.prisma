@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  phone         String?  @unique
+  email         String?  @unique
+  wechatOpenId  String?  @unique
+  name          String?
+  avatar        String?
+  password      String?
+  role          String   @default("user")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  credits       UserCredits?
+  transactions  CreditTransaction[]
+  generations   AIGeneration[]
+  orders        Order[]
+  assets        UserAsset[]
+}
+
+model UserCredits {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  balance     Int      @default(0)
+  totalEarned Int      @default(0)
+  totalSpent  Int      @default(0)
+  updatedAt   DateTime @updatedAt
+}
+
+model CreditTransaction {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  type        String
+  amount      Int
+  source      String
+  referenceId String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AIGeneration {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id])
+  templateId     String?
+  template       Template? @relation(fields: [templateId], references: [id])
+  modelId        String?
+  aiModel        AIModel?  @relation(fields: [modelId], references: [id])
+  type           String
+  inputConfig    Json
+  outputVideoUrl String?
+  thumbnailUrl   String?
+  status         String    @default("pending")
+  progress       Int       @default(0)
+  creditsCost    Int       @default(0)
+  errorMessage   String?
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+
+  assets UserAsset[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Template {
+  id              String             @id @default(cuid())
+  title           String
+  description     String?
+  categoryId      String?
+  category        TemplateCategory?  @relation(fields: [categoryId], references: [id])
+  tags            String[]
+  thumbnailUrl    String?
+  previewVideoUrl String?
+  config          Json               @default("{}")
+  sortOrder       Int                @default(0)
+  isActive        Boolean            @default(true)
+  usageCount      Int                @default(0)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  generations     AIGeneration[]
+}
+
+model TemplateCategory {
+  id        String     @id @default(cuid())
+  name      String
+  slug      String     @unique
+  icon      String?
+  parentId  String?
+  parent    TemplateCategory?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children  TemplateCategory[] @relation("CategoryTree")
+  templates Template[]
+}
+
+model AIModel {
+  id             String  @id @default(cuid())
+  name           String
+  provider       String
+  type           String
+  creditsPerTask Int     @default(1)
+  isActive       Boolean @default(true)
+  priority       Int     @default(0)
+  config         Json    @default("{}")
+
+  generations    AIGeneration[]
+}
+
+model UserAsset {
+  id           String        @id @default(cuid())
+  userId       String
+  user         User          @relation(fields: [userId], references: [id])
+  generationId String?
+  generation   AIGeneration? @relation(fields: [generationId], references: [id])
+  type         String
+  url          String
+  thumbnailUrl String?
+  metadata     Json          @default("{}")
+  createdAt    DateTime      @default(now())
+
+  @@index([userId])
+}
+
+model Product {
+  id            String  @id @default(cuid())
+  name          String
+  description   String?
+  creditsAmount Int
+  price         Int
+  originalPrice Int?
+  isActive      Boolean @default(true)
+  sortOrder     Int     @default(0)
+  createdAt     DateTime @default(now())
+
+  orders        Order[]
+}
+
+model Order {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  productId     String?
+  product       Product?  @relation(fields: [productId], references: [id])
+  amount        Int
+  status        String    @default("pending")
+  paymentMethod String?
+  transactionId String?
+  paidAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model VerificationCode {
+  id        String   @id @default(cuid())
+  phone     String?
+  email     String?
+  code      String
+  type      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([phone])
+  @@index([email])
+}
