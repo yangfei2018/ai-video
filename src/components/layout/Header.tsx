@@ -27,7 +27,7 @@ export function Header() {
     )}>
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2.5 font-bold text-xl group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-purple-500 text-white shadow-lg shadow-primary/20 group-hover:shadow-primary/40 transition-shadow">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-r from-[#2cff9d] to-[#c5f42e] text-black font-bold shadow-lg shadow-[#2cff9d]/20 group-hover:shadow-[#2cff9d]/40 transition-shadow">
             <Video className="h-5 w-5" />
           </div>
           <span className="hidden sm:inline gradient-text-warm font-bold">
@@ -50,7 +50,7 @@ export function Header() {
           <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground" asChild>
             <Link href="/login">登录</Link>
           </Button>
-          <Button size="sm" className="gap-1.5 bg-gradient-to-r from-primary to-purple-500 hover:from-primary/90 hover:to-purple-500/90 shadow-lg shadow-primary/20" asChild>
+          <Button size="sm" className="gap-1.5 bg-gradient-to-r from-[#2cff9d] to-[#c5f42e] hover:from-[#2cff9d]/90 hover:to-[#c5f42e]/90 text-black font-semibold shadow-lg shadow-[#2cff9d]/20" asChild>
             <Link href="/create"><Sparkles className="h-3.5 w-3.5" />免费试用</Link>
           </Button>
         </div>

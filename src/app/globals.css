@@ -30,25 +30,25 @@
   --font-mono: var(--font-mono), ui-monospace, monospace;
 }
 
-/* 对标 wocreate.ai — 精确设计令牌 */
+/* 对标 wocreate.ai — 精确设计令牌 (Puppeteer提取) */
 :root {
   --background: 0 0% 4%;
   --foreground: 0 0% 100%;
-  --primary: 24 100% 50%;
-  --primary-foreground: 0 0% 100%;
+  --primary: 156 100% 50%;
+  --primary-foreground: 0 0% 4%;
   --secondary: 0 0% 12%;
   --secondary-foreground: 0 0% 100%;
   --muted: 0 0% 15%;
   --muted-foreground: 0 0% 60%;
-  --accent: 24 100% 12%;
-  --accent-foreground: 24 100% 65%;
+  --accent: 156 100% 12%;
+  --accent-foreground: 156 100% 70%;
   --card: 0 0% 8%;
   --card-foreground: 0 0% 100%;
   --border: 0 0% 15%;
   --input: 0 0% 15%;
   --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
-  --ring: 24 100% 50%;
+  --ring: 156 100% 50%;
   --radius: 0.625rem;
 }
 
@@ -57,8 +57,23 @@ body {
   background: hsl(var(--background));
   color: hsl(var(--foreground));
   font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 16px;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+/* 背景丰富层 - 底部渐变 + 微光 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, hsl(156 100% 50% / 0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, hsl(90 100% 50% / 0.03) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+body > * { position: relative; z-index: 1; }
 html { scroll-behavior: smooth; }
 
 /* === 玻璃拟态 === */
@@ -77,13 +92,13 @@ html { scroll-behavior: smooth; }
 
 /* === 渐变文字 === */
 .gradient-text {
-  background: linear-gradient(135deg, hsl(24, 100%, 50%), hsl(33, 100%, 55%), hsl(45, 100%, 50%));
+  background: linear-gradient(78deg, hsl(156, 100%, 50%), hsl(90, 100%, 50%));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 .gradient-text-warm {
-  background: linear-gradient(135deg, hsl(24, 100%, 50%), hsl(15, 100%, 60%));
+  background: linear-gradient(78deg, hsl(156, 100%, 50%), hsl(90, 100%, 59%));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

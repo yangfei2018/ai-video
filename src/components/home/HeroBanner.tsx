@@ -80,8 +80,8 @@ export function HeroBanner() {
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5 }}
             className="flex flex-col sm:flex-row gap-4 justify-center mb-16"
           >
-            <Button size="lg" className="text-base h-14 px-10 gap-2 glow bg-gradient-to-r from-primary to-amber-500 hover:from-primary/90 hover:to-amber-500/90 shadow-lg shadow-primary/25" asChild>
-              <Link href="/create"><Zap className="h-5 w-5" />立即开始创作<ArrowRight className="h-5 w-5" /></Link>
+            <Button size="lg" className="text-base h-14 px-10 gap-2 glow bg-gradient-to-r from-[#2cff9d] to-[#c5f42e] hover:from-[#2cff9d]/90 hover:to-[#c5f42e]/90 text-black font-semibold shadow-lg shadow-[#2cff9d]/25" asChild>
+              <Link href="/create"><Zap className="h-5 w-5" />立即开始创作<ArrowRight className="h-5 w-5" /></Link></Button>
             </Button>
             <Button variant="outline" size="lg" className="text-base h-14 px-10 gap-2 border-white/10 hover:bg-white/5" asChild>
               <Link href="/templates"><Play className="h-5 w-5" />浏览模板</Link>
