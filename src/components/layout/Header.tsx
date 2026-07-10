@@ -28,7 +28,7 @@ export function Header() {
       <div className="container mx-auto flex h-full items-center justify-between px-6">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-r from-[#2cff9d] to-[#c5f42e] text-black font-bold shadow-lg shadow-[#2cff9d]/20 group-hover:shadow-[#2cff9d]/40 transition-shadow">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-black font-bold shadow-lg shadow-[#6366f1]/20 group-hover:shadow-[#2cff9d]/40 transition-shadow">
             <Video className="h-5 w-5" />
           </div>
           <span className="hidden lg:inline gradient-text-warm font-semibold text-lg tracking-tight">
@@ -54,7 +54,7 @@ export function Header() {
                 {item.label}
                 {/* wocreate 风格绿色渐变下划线 */}
                 {isActive && (
-                  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-3/4 h-0.5 rounded-full bg-gradient-to-r from-[rgba(197,244,46,0)] via-[#2cff9d] to-[rgba(197,244,46,0)]" />
+                  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-3/4 h-0.5 rounded-full bg-gradient-to-r from-transparent via-[#6366f1] to-transparent" />
                 )}
               </Link>
             );
@@ -66,7 +66,7 @@ export function Header() {
           <Button variant="ghost" className="text-white/70 hover:text-white text-base font-normal" asChild>
             <Link href="/login">登录</Link>
           </Button>
-          <Button className="gap-1.5 bg-gradient-to-r from-[#2cff9d] to-[#c5f42e] hover:from-[#2cff9d]/90 hover:to-[#c5f42e]/90 text-black font-semibold shadow-lg shadow-[#2cff9d]/20" asChild>
+          <Button className="gap-1.5 bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#2cff9d]/90 hover:to-[#c5f42e]/90 text-black font-semibold shadow-lg shadow-[#6366f1]/20" asChild>
             <Link href="/create"><Sparkles className="h-4 w-4" />免费试用</Link>
           </Button>
         </div>
@@ -91,7 +91,7 @@ export function Header() {
               ))}
               <div className="flex gap-2 mt-4 pt-4 border-t border-white/5">
                 <Button variant="outline" className="flex-1 border-white/10 text-white/70" asChild><Link href="/login">登录</Link></Button>
-                <Button className="flex-1 gap-1 bg-gradient-to-r from-[#2cff9d] to-[#c5f42e] text-black font-semibold" asChild>
+                <Button className="flex-1 gap-1 bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-black font-semibold" asChild>
                   <Link href="/create"><Sparkles className="h-4 w-4" />免费试用</Link>
                 </Button>
               </div>
