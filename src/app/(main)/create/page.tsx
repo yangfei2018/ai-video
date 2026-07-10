@@ -11,24 +11,24 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 
 const models = [
-  { id: "seedance", name: "Seedance 2.0", icon: "🎬", desc: "Best in class visual quality", credits: 10 },
-  { id: "kling", name: "可灵", icon: "🎥", desc: "High quality video generation", credits: 8 },
-  { id: "jimeng", name: "即梦", icon: "✨", desc: "Image & video generation", credits: 5 },
-  { id: "tongyi", name: "通义万相", icon: "🌊", desc: "Cost-effective generation", credits: 3 },
+  { id: "seedance", name: "Seedance 2.0", icon: "🎬", desc: "顶级视觉质量，电影级画面", credits: 10 },
+  { id: "kling", name: "可灵", icon: "🎥", desc: "高质量视频生成，支持长视频", credits: 8 },
+  { id: "jimeng", name: "即梦", icon: "✨", desc: "图像视频全覆盖，字节生态", credits: 5 },
+  { id: "tongyi", name: "通义万相", icon: "🌊", desc: "极致性价比，适合批量生成", credits: 3 },
 ];
 
 const videoModes = [
-  { id: "standard", label: "Standard", desc: "Balanced speed & quality" },
-  { id: "pro", label: "Pro", desc: "Best quality", badge: "PRO" },
-  { id: "fast", label: "Fast", desc: "Quick preview", badge: "" },
+  { id: "standard", label: "标准模式", desc: "速度与质量均衡" },
+  { id: "pro", label: "专业模式", desc: "最高画质输出", badge: "PRO" },
+  { id: "fast", label: "极速模式", desc: "快速预览出片", badge: "" },
 ];
 
 const suggestions = [
-  { label: "超现实主义", prompt: "Surrealism, elephant flying in the sky, dreamlike atmosphere, soft lighting", icon: "🦄" },
-  { label: "城市延时", prompt: "Time-lapse, city skyline at night, traffic lights flowing, cinematic", icon: "🌃" },
-  { label: "中国风", prompt: "Paper-cut art style, Chinese festivals, red lanterns, traditional architecture", icon: "🏮" },
-  { label: "竞速大片", prompt: "Cinematic, Porsche 911 racing through mountains, drone shot, golden hour", icon: "🏎️" },
-  { label: "可爱生物", prompt: "Vibrant, cute creature exploring a magical forest, Pixar style, 4K", icon: "🐾" },
+  { label: "超现实主义", prompt: "超现实主义风格，大象在天空中飞翔，梦幻氛围，柔和光线，电影质感", icon: "🦄" },
+  { label: "城市延时", prompt: "延时摄影，城市夜景天际线，车流灯光流动，电影级画面", icon: "🌃" },
+  { label: "中国风剪纸", prompt: "剪纸艺术风格，中国传统节日，红灯笼，传统建筑，喜庆氛围", icon: "🏮" },
+  { label: "竞速大片", prompt: "电影质感，保时捷911山间飞驰，无人机航拍，金色日落时分", icon: "🏎️" },
+  { label: "森林精灵", prompt: "鲜艳色彩，可爱小生物探索魔法森林，皮克斯动画风格，4K高清", icon: "🐾" },
 ];
 
 export default function CreatePage() {
@@ -87,11 +87,11 @@ export default function CreatePage() {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-bold mb-1">AI Video Generator</h1>
-            <p className="text-sm text-muted-foreground">Create stunning videos from text or images</p>
+            <h1 className="text-2xl font-bold mb-1">AI 视频创作</h1>
+            <p className="text-sm text-muted-foreground">通过文字或图片创作精彩视频</p>
           </div>
           <Button variant="outline" size="sm" className="gap-1.5 border-white/10 text-white/70" asChild>
-            <a href="/dashboard/generations"><History className="h-3.5 w-3.5" />My Videos</a>
+            <a href="/dashboard/generations"><History className="h-3.5 w-3.5" />我的视频</a>
           </Button>
         </div>
 
@@ -105,19 +105,19 @@ export default function CreatePage() {
                 onClick={() => setMode("text2video")}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${mode === "text2video" ? "bg-card text-white shadow-sm" : "text-white/50 hover:text-white/80"}`}
               >
-                <Type className="h-4 w-4" />Text to Video
+                <Type className="h-4 w-4" />文生视频
               </button>
               <button
                 onClick={() => setMode("image2video")}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${mode === "image2video" ? "bg-card text-white shadow-sm" : "text-white/50 hover:text-white/80"}`}
               >
-                <Image className="h-4 w-4" />Image to Video
+                <Image className="h-4 w-4" />图生视频
               </button>
             </div>
 
-            {/* AI Model Cards */}
+            {/* AI 模型 Cards */}
             <div>
-              <label className="text-xs font-medium text-white/50 uppercase tracking-wider mb-3 block">AI Model</label>
+              <label className="text-xs font-medium text-white/50 uppercase tracking-wider mb-3 block">AI 模型</label>
               <div className="grid grid-cols-2 gap-2">
                 {models.map(x => (
                   <button
@@ -135,9 +135,9 @@ export default function CreatePage() {
               </div>
             </div>
 
-            {/* Video Mode */}
+            {/* 视频模式 */}
             <div>
-              <label className="text-xs font-medium text-white/50 uppercase tracking-wider mb-3 block">Video Mode</label>
+              <label className="text-xs font-medium text-white/50 uppercase tracking-wider mb-3 block">视频模式</label>
               <div className="flex gap-2">
                 {videoModes.map(x => (
                   <button
@@ -197,7 +197,7 @@ export default function CreatePage() {
                     </div>
                   ) : (
                     <label className="flex items-center gap-2 text-sm text-white/50 hover:text-white cursor-pointer transition-colors">
-                      <Upload className="h-4 w-4" />Click to upload an image
+                      <Upload className="h-4 w-4" />点击上传图片
                       <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
                     </label>
                   )}
@@ -206,7 +206,7 @@ export default function CreatePage() {
               <div className="p-4">
                 <div className="relative">
                   <Textarea
-                    placeholder="Describe the video you want to generate..."
+                    placeholder="描述你想要的视频内容..."
                     value={prompt}
                     onChange={e => { setPrompt(e.target.value); setCharCount(e.target.value.length); }}
                     rows={4}
@@ -218,13 +218,13 @@ export default function CreatePage() {
                 {/* Toolbar */}
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
                   <button className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/5 transition-colors">
-                    <Wand2 className="h-3 w-3" />Generate Prompt
+                    <Wand2 className="h-3 w-3" />智能生成
                   </button>
                   <button onClick={() => {
                     const s = suggestions[Math.floor(Math.random() * suggestions.length)];
                     setPrompt(s.prompt); setCharCount(s.prompt.length);
                   }} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/5 transition-colors">
-                    <Dices className="h-3 w-3" />Surprise Me
+                    <Dices className="h-3 w-3" />随机灵感
                   </button>
                 </div>
               </div>
@@ -252,9 +252,9 @@ export default function CreatePage() {
               disabled={generating}
             >
               {generating ? (
-                <><Loader2 className="h-5 w-5 animate-spin" />Generating {taskStatus?.progress || 0}%</>
+                <><Loader2 className="h-5 w-5 animate-spin" />生成中 {taskStatus?.progress || 0}%</>
               ) : (
-                <><Film className="h-5 w-5" />Generate {duration}s video clip <span className="ml-2 px-2 py-0.5 rounded-md bg-white/20 text-xs">{m?.credits} Credits</span></>
+                <><Film className="h-5 w-5" />生成 {duration}秒 视频<span className="ml-2 px-2 py-0.5 rounded-md bg-white/20 text-xs">{m?.credits} 积分</span></>
               )}
             </Button>
           </div>
@@ -276,7 +276,7 @@ export default function CreatePage() {
                     <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5 border border-white/5 mx-auto mb-3">
                       <Play className="h-7 w-7 text-white/30 fill-white/30 ml-1" />
                     </div>
-                    <p className="text-sm text-white/30">Video preview</p>
+                    <p className="text-sm text-white/30">视频预览</p>
                   </div>
                 )}
               </div>
@@ -284,12 +284,12 @@ export default function CreatePage() {
               {/* Info */}
               <div className="p-5 border-t border-white/5">
                 <div className="grid grid-cols-2 gap-y-3 text-sm">
-                  <div><span className="text-white/40">Model</span><p className="font-medium mt-0.5">{m?.name || "-"}</p></div>
-                  <div><span className="text-white/40">Mode</span><p className="font-medium mt-0.5">{mode === "text2video" ? "Text to Video" : "Image to Video"}</p></div>
-                  <div><span className="text-white/40">Duration</span><p className="font-medium mt-0.5">{duration}s</p></div>
-                  <div><span className="text-white/40">Aspect Ratio</span><p className="font-medium mt-0.5">{aspectRatio}</p></div>
-                  <div><span className="text-white/40">Resolution</span><p className="font-medium mt-0.5">{resolution}</p></div>
-                  <div><span className="text-white/40">Credits</span><p className="font-medium mt-0.5 text-primary">{m?.credits || "-"}</p></div>
+                  <div><span className="text-white/40">模型</span><p className="font-medium mt-0.5">{m?.name || "-"}</p></div>
+                  <div><span className="text-white/40">类型</span><p className="font-medium mt-0.5">{mode === "text2video" ? "文生视频" : "图生视频"}</p></div>
+                  <div><span className="text-white/40">时长</span><p className="font-medium mt-0.5">{duration}s</p></div>
+                  <div><span className="text-white/40">比例</span><p className="font-medium mt-0.5">{aspectRatio}</p></div>
+                  <div><span className="text-white/40">分辨率</span><p className="font-medium mt-0.5">{resolution}</p></div>
+                  <div><span className="text-white/40">积分</span><p className="font-medium mt-0.5 text-primary">{m?.credits || "-"}</p></div>
                 </div>
               </div>
             </div>
@@ -297,8 +297,8 @@ export default function CreatePage() {
             {/* My Videos */}
             <div className="mt-6">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-medium text-white/50 uppercase tracking-wider">My Videos</h3>
-                <a href="/dashboard/generations" className="text-xs text-primary hover:underline">View All</a>
+                <h3 className="text-sm font-medium text-white/50 uppercase tracking-wider">我的视频</h3>
+                <a href="/dashboard/generations" className="text-xs text-primary hover:underline">查看全部</a>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {[1,2,3].map(i => (
