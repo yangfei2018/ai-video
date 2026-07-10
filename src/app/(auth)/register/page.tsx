@@ -20,7 +20,8 @@ export default function RegisterPage() {
     try {
       const body = JSON.stringify(mode === "phone" ? { phone } : { email });
       const res = await fetch("/api/auth/send-code", { method: "POST", headers: { "Content-Type": "application/json" }, body });
-      if ((await res.json()).success) { toast.success("验证码已发送"); setCountdown(60); const t = setInterval(() => setCountdown(p => { if (p <= 1) { clearInterval(t); return 0; } return p - 1; }), 1000); }
+      const data = await res.json();
+      if (data.success) { toast.success(data.code ? `验证码: ${data.code}` : "验证码已发送"); setCountdown(60); const t = setInterval(() => setCountdown(p => { if (p <= 1) { clearInterval(t); return 0; } return p - 1; }), 1000); }
       else toast.error("发送失败");
     } catch { toast.error("网络错误"); }
   };
