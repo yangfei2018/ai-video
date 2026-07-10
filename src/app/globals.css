@@ -26,30 +26,30 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "PingFang SC", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
   --font-mono: var(--font-mono), ui-monospace, monospace;
 }
 
-/* 仿 wocreate.ai 暖色暗系调色板 */
+/* 对标 wocreate.ai — 精确设计令牌 */
 :root {
-  --background: 228 30% 5%;
-  --foreground: 210 40% 98%;
-  --primary: 25 95% 55%;
+  --background: 0 0% 4%;
+  --foreground: 0 0% 100%;
+  --primary: 24 100% 50%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 228 20% 10%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 228 15% 14%;
-  --muted-foreground: 215 20% 65%;
-  --accent: 25 95% 12%;
-  --accent-foreground: 25 95% 70%;
-  --card: 228 25% 8%;
-  --card-foreground: 210 40% 98%;
-  --border: 228 15% 16%;
-  --input: 228 15% 16%;
+  --secondary: 0 0% 12%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 60%;
+  --accent: 24 100% 12%;
+  --accent-foreground: 24 100% 65%;
+  --card: 0 0% 8%;
+  --card-foreground: 0 0% 100%;
+  --border: 0 0% 15%;
+  --input: 0 0% 15%;
   --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
-  --ring: 25 95% 55%;
-  --radius: 0.75rem;
+  --ring: 24 100% 50%;
+  --radius: 0.625rem;
 }
 
 * { border-color: hsl(var(--border)); }
@@ -77,13 +77,13 @@ html { scroll-behavior: smooth; }
 
 /* === 渐变文字 === */
 .gradient-text {
-  background: linear-gradient(135deg, hsl(25, 95%, 55%), hsl(326, 90%, 60%), hsl(263, 80%, 60%));
+  background: linear-gradient(135deg, hsl(24, 100%, 50%), hsl(33, 100%, 55%), hsl(45, 100%, 50%));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 .gradient-text-warm {
-  background: linear-gradient(135deg, hsl(25, 95%, 55%), hsl(45, 93%, 55%));
+  background: linear-gradient(135deg, hsl(24, 100%, 50%), hsl(15, 100%, 60%));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
