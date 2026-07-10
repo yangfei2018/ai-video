@@ -103,13 +103,13 @@ export default function CreatePage() {
             <div className="flex gap-0.5 p-1 rounded-xl bg-secondary w-fit">
               <button
                 onClick={() => setMode("text2video")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${mode === "text2video" ? "bg-card text-white shadow-sm" : "text-white/50 hover:text-white/80"}`}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all active:scale-[0.96] ${mode === "text2video" ? "bg-card text-white shadow-sm" : "text-white/50 hover:text-white/80"}`}
               >
                 <Type className="h-4 w-4" />文生视频
               </button>
               <button
                 onClick={() => setMode("image2video")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${mode === "image2video" ? "bg-card text-white shadow-sm" : "text-white/50 hover:text-white/80"}`}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all active:scale-[0.96] ${mode === "image2video" ? "bg-card text-white shadow-sm" : "text-white/50 hover:text-white/80"}`}
               >
                 <Image className="h-4 w-4" />图生视频
               </button>
@@ -123,7 +123,7 @@ export default function CreatePage() {
                   <button
                     key={x.id}
                     onClick={() => setSelectedModel(x.id)}
-                    className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${selectedModel === x.id ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20" : "border-white/5 hover:border-white/10 bg-card"}`}
+                    className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all active:scale-[0.97] ${selectedModel === x.id ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20" : "border-white/5 hover:border-white/10 bg-card"}`}
                   >
                     <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-lg">{x.icon}</div>
                     <div className="min-w-0">
@@ -143,7 +143,7 @@ export default function CreatePage() {
                   <button
                     key={x.id}
                     onClick={() => setVideoMode(x.id)}
-                    className={`relative flex-1 p-3 rounded-xl border text-center transition-all ${videoMode === x.id ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20" : "border-white/5 hover:border-white/10 bg-card"}`}
+                    className={`relative flex-1 p-3 rounded-xl border text-center transition-all active:scale-[0.97] ${videoMode === x.id ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20" : "border-white/5 hover:border-white/10 bg-card"}`}
                   >
                     {x.badge && <span className="absolute -top-1.5 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary text-primary-foreground">{x.badge}</span>}
                     <div className="text-sm font-medium">{x.label}</div>
@@ -217,13 +217,13 @@ export default function CreatePage() {
                 </div>
                 {/* Toolbar */}
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
-                  <button className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/5 transition-colors">
+                  <button className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/5 transition-all active:scale-95">
                     <Wand2 className="h-3 w-3" />智能生成
                   </button>
                   <button onClick={() => {
                     const s = suggestions[Math.floor(Math.random() * suggestions.length)];
                     setPrompt(s.prompt); setCharCount(s.prompt.length);
-                  }} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/5 transition-colors">
+                  }} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/5 transition-all active:scale-95">
                     <Dices className="h-3 w-3" />随机灵感
                   </button>
                 </div>
@@ -236,7 +236,7 @@ export default function CreatePage() {
                 <button
                   key={i}
                   onClick={() => { setPrompt(s.prompt); setCharCount(s.prompt.length); }}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-card border border-white/5 text-xs text-white/60 hover:text-white hover:border-white/10 transition-all hover:-translate-y-0.5"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-card border border-white/5 text-xs text-white/60 hover:text-white hover:border-white/10 transition-all active:scale-95 hover:-translate-y-0.5"
                 >
                   <span>{s.icon}</span>
                   <span className="max-w-[120px] truncate">{s.label}</span>
@@ -247,7 +247,7 @@ export default function CreatePage() {
             {/* Generate Button */}
             <Button
               size="lg"
-              className="w-full h-14 text-base gap-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#6366f1]/90 hover:to-[#a855f7]/90 text-white font-semibold shadow-lg shadow-[#6366f1]/20"
+              className="w-full h-14 text-base gap-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#6366f1]/90 hover:to-[#a855f7]/90 text-white font-semibold shadow-lg shadow-[#6366f1]/20 active:scale-[0.98] transition-transform"
               onClick={handleGenerate}
               disabled={generating}
             >
