@@ -13,9 +13,9 @@ export async function POST(req: NextRequest) {
   if (email) sent = await sendEmailCode(email, code);
   if (phone) sent = await sendSmsCode(phone, code);
 
-  // 开发模式直接返回验证码
-  if (process.env.NODE_ENV === "development") {
-    return NextResponse.json({ success: true, message: "验证码已生成", code, emailSent: sent });
+  // 开发模式：未开启 FORCE_EMAIL 时 toast 显示验证码
+  if (process.env.NODE_ENV === "development" && process.env.FORCE_EMAIL !== "true") {
+    return NextResponse.json({ success: true, message: "验证码已生成", code });
   }
 
   if (!sent) return NextResponse.json({ error: "验证码发送失败，请稍后重试" }, { status: 500 });

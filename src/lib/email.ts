@@ -20,8 +20,8 @@ function getTransporter() {
 }
 
 export async function sendEmailCode(email: string, code: string): Promise<boolean> {
-  // 开发模式：只打日志，不真正发邮件
-  if (process.env.NODE_ENV === "development") {
+  // 开发模式跳过？除非设置了 FORCE_EMAIL=true
+  if (process.env.NODE_ENV === "development" && process.env.FORCE_EMAIL !== "true") {
     console.log(`[邮件验证码] ${email}: ${code}`);
     return true;
   }
