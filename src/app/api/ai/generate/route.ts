@@ -11,10 +11,10 @@ export async function POST(req: NextRequest) {
     if (!session?.user?.id) return NextResponse.json({ error: "请先登录" }, { status: 401 });
 
     const body = await req.json();
-    const { type, model, prompt: rawPrompt, imageUrl, templateId, duration, aspectRatio } = body;
+    const { type, model, prompt: rawPrompt, imageUrl, templateId, duration, aspectRatio, resolution } = body;
 
     // 电商提示词增强
-    const prompt = type === "text2video" && rawPrompt ? enhancePrompt(rawPrompt) : rawPrompt;
+    const prompt = rawPrompt ? enhancePrompt(rawPrompt) : rawPrompt;
 
     const models = getAvailableModels();
     const mc = models.find(m => m.id === model);
@@ -31,12 +31,12 @@ export async function POST(req: NextRequest) {
       }
 
       const [generation] = await prisma.$transaction([
-        prisma.aIGeneration.create({ data: { userId: session.user.id, templateId: templateId || null, type, modelId: model, inputConfig: { model, prompt, imageUrl, duration, aspectRatio }, creditsCost: mc.creditsPerTask, status: "pending" } }),
+        prisma.aIGeneration.create({ data: { userId: session.user.id, templateId: templateId || null, type, modelId: model, inputConfig: { model, prompt, imageUrl, duration, aspectRatio, resolution }, creditsCost: mc.creditsPerTask, status: "pending" } }),
         prisma.userCredits.update({ where: { userId: session.user.id }, data: { balance: { decrement: mc.creditsPerTask }, totalSpent: { increment: mc.creditsPerTask } } }),
         prisma.creditTransaction.create({ data: { userId: session.user.id, type: "spend", amount: -mc.creditsPerTask, source: "AI-" + mc.name } }),
       ]);
 
-      await videoQueue.add("generate-video", { generationId: generation.id, type, model, inputConfig: { model, prompt, imageUrl, duration, aspectRatio } });
+      await videoQueue.add("generate-video", { generationId: generation.id, type, model, inputConfig: { model, prompt, imageUrl, duration, aspectRatio, resolution } });
       return NextResponse.json({ taskId: generation.id, status: "pending", creditsCost: mc.creditsPerTask });
     }
 
@@ -47,13 +47,13 @@ export async function POST(req: NextRequest) {
         templateId: templateId || null,
         type,
         modelId: model,
-        inputConfig: { model, prompt, imageUrl, duration, aspectRatio },
+        inputConfig: { model, prompt, imageUrl, duration, aspectRatio, resolution },
         creditsCost: 0,
         status: "pending",
       },
     });
 
-    await videoQueue.add("generate-video", { generationId: generation.id, type, model, inputConfig: { model, prompt, imageUrl, duration, aspectRatio } });
+    await videoQueue.add("generate-video", { generationId: generation.id, type, model, inputConfig: { model, prompt, imageUrl, duration, aspectRatio, resolution } });
     return NextResponse.json({ taskId: generation.id, status: "pending", creditsCost: 0, admin: true });
   } catch (e: any) {
     return NextResponse.json({ error: e.message || "生成失败" }, { status: 500 });

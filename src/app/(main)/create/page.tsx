@@ -55,7 +55,11 @@ export default function CreatePage() {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
     setImageFiles(prev => [...prev, ...files]);
-    files.forEach(f => setImagePreviews(prev => [...prev, URL.createObjectURL(f)]));
+    files.forEach(f => {
+      const reader = new FileReader();
+      reader.onload = () => setImagePreviews(prev => [...prev, reader.result as string]);
+      reader.readAsDataURL(f);
+    });
   };
 
   const handleGenerate = async () => {
@@ -65,7 +69,7 @@ export default function CreatePage() {
     try {
       const res = await fetch("/api/ai/generate", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: mode, model: selectedModel, prompt: prompt || null, imageUrl: imagePreviews[0] || null, duration: parseInt(duration), aspectRatio }),
+        body: JSON.stringify({ type: mode, model: selectedModel, prompt: prompt || null, imageUrl: imagePreviews[0] || null, duration: parseInt(duration), aspectRatio, resolution }),
       });
       if (!res.ok) { toast.error((await res.json()).error || "生成失败"); setGenerating(false); return; }
       pollTaskStatus((await res.json()).taskId);
@@ -162,7 +166,7 @@ export default function CreatePage() {
             <div className="flex items-center gap-3 p-3 rounded-xl bg-card border border-white/5 hover:border-white/10 transition-colors">
               {[{ icon: Clock, value: duration, set: setDuration, items: ["3","5","10","15"], unit: "s" },
                 { icon: Grid3X3, value: aspectRatio, set: setAspectRatio, items: ["16:9","9:16","1:1","4:3"], unit: "" },
-                { icon: Monitor, value: resolution, set: setResolution, items: ["720P","1080P","2K"], unit: "" },
+                { icon: Monitor, value: resolution, set: setResolution, items: ["480P","720P","1080P","2K"], unit: "" },
               ].map((item, i) => (
                 <div key={i} className="flex items-center gap-2 flex-1">
                   <item.icon className="h-4 w-4 text-white/40 shrink-0" />
@@ -191,7 +195,7 @@ export default function CreatePage() {
                           <button
                             onClick={() => {
                               setImageFiles(prev => prev.filter((_, idx) => idx !== i));
-                              setImagePreviews(prev => { URL.revokeObjectURL(prev[i]); return prev.filter((_, idx) => idx !== i); });
+                              setImagePreviews(prev => prev.filter((_, idx) => idx !== i));
                             }}
                             className={`absolute -top-2 -right-2 p-0.5 rounded-full bg-destructive text-white hover:bg-destructive/80 ${btnHover}`}>
                             <XCircle className="h-3.5 w-3.5" />

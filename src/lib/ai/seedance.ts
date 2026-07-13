@@ -6,7 +6,7 @@ const API_KEY = () => process.env.SEEDANCE_API_KEY!;
 
 // 模型 ID 映射
 const MODEL_MAP: Record<string, string> = {
-  "seedance-2.0": "doubao-seedance-2.0",
+  "seedance-2.0": "doubao-seedance-2-0-260128",
   "seedance-2.0-fast": "doubao-seedance-2.0-fast",
   "seedance-2.0-mini": "doubao-seedance-2.0-mini",
   "seedance-1.5-pro": "doubao-seedance-1-5-pro-251215",

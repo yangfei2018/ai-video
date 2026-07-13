@@ -43,7 +43,7 @@ async function seedanceGet(endpoint) {
 }
 
 const MODEL_MAP = {
-  "seedance-2.0": "doubao-seedance-2.0",
+  "seedance-2.0": "doubao-seedance-2-0-260128",
   "seedance-2.0-fast": "doubao-seedance-2.0-fast",
   "seedance-2.0-mini": "doubao-seedance-2.0-mini",
   "seedance-1.5-pro": "doubao-seedance-1-5-pro-251215",
@@ -63,15 +63,17 @@ const worker = new Worker("video-generation", async (job) => {
 
   const cfg = gen.inputConfig;
   const modelId = MODEL_MAP[cfg.model] || "doubao-seedance-1-0-pro-fast-251015";
+  // 不同模型 duration 上限不同
+  const duration = Math.min(cfg.duration || 5, cfg.model?.startsWith("seedance-2") ? 30 : cfg.model?.startsWith("seedance-1.5") ? 15 : 12);
   const content = [];
   if (cfg.imageUrl) content.push({ type: "image_url", image_url: { url: cfg.imageUrl } });
   if (cfg.prompt) content.push({ type: "text", text: cfg.prompt });
 
   try {
     // 提交任务
-    console.log(`[Worker] 提交任务: model=${modelId} cfg.model=${cfg.model} duration=${Math.min(cfg.duration || 5, 12)}`);
+    console.log(`[Worker] 提交任务: model=${modelId} cfg.model=${cfg.model} duration=${duration}`);
     const task = await seedanceRequest("/contents/generations/tasks", {
-      model: modelId, content, ratio: cfg.aspectRatio || "16:9", duration: Math.min(cfg.duration || 5, 12),
+      model: modelId, content, ratio: cfg.aspectRatio || "16:9", duration, resolution: cfg.resolution || "720P",
     });
     await job.updateProgress(15);
     console.log(`[Worker] 任务已提交: ${task.id}`);
