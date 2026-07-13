@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs";
 const isDev = process.env.NODE_ENV === "development";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
   providers: [
     Credentials({
       id: "phone-code",
