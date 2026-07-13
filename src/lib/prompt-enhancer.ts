@@ -91,7 +91,7 @@ const HOOK_TEMPLATES: Record<string, string> = {
   // 暴力测试
   extreme: "Extreme durability test, hammer/water/drop test, product survives intact, visual shock, satisfying durability proof",
   // 源头工厂
-  factory: "Warehouse shelves stacked high, factory worker packing orders, "amazing value" showcase, raw authentic feel, trending factory style",
+  factory: "Warehouse shelves stacked high, factory worker packing orders, amazing value showcase, raw authentic feel, trending factory style",
 };
 
 /** 检测品类 */
