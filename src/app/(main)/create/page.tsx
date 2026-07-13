@@ -9,10 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 
 const models = [
-  { id: "seedance-2.0", name: "Seedance 2.0", icon: "🎬", desc: "最新旗舰，多模态音视频", credits: 15 },
-  { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", icon: "⚡", desc: "加速版，快至30秒出片", credits: 12 },
-  { id: "seedance-1.5-pro", name: "Seedance 1.5 Pro", icon: "🎵", desc: "支持有声视频生成", credits: 10 },
-  { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", icon: "🚀", desc: "快速生成，性价比高", credits: 4 },
+  { id: "seedance-1.5-pro", name: "Seedance 1.5 Pro", credits: 10, desc: "支持有声视频" },
+  { id: "seedance-1.0-pro", name: "Seedance 1.0 Pro", credits: 6, desc: "经典旗舰" },
+  { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", credits: 4, desc: "快速生成 · 推荐" },
+  { id: "seedance-1.0-lite-t2v", name: "Seedance 1.0 Lite (文生视频)", credits: 2, desc: "轻量文生" },
+  { id: "seedance-1.0-lite-i2v", name: "Seedance 1.0 Lite (图生视频)", credits: 2, desc: "轻量图生" },
 ];
 
 const videoModes = [
@@ -38,7 +39,7 @@ export default function CreatePage() {
   const [prompt, setPrompt] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [selectedModel, setSelectedModel] = useState("seedance");
+  const [selectedModel, setSelectedModel] = useState("seedance-1.0-pro-fast");
   const [videoMode, setVideoMode] = useState("standard");
   const [duration, setDuration] = useState("5");
   const [aspectRatio, setAspectRatio] = useState("16:9");
@@ -115,22 +116,25 @@ export default function CreatePage() {
               </button>
             </div>
 
-            {/* AI Model Cards */}
+            {/* AI Model Dropdown */}
             <div>
               <label className="text-xs font-medium text-white/50 uppercase tracking-wider mb-3 block">AI 模型</label>
-              <div className="grid grid-cols-2 gap-2">
-                {models.map(x => (
-                  <button key={x.id} onClick={() => setSelectedModel(x.id)}
-                    className={`flex items-center gap-3 p-3 rounded-xl border text-left ${cardHover}
-                      ${selectedModel === x.id ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20 hover:border-primary/60 hover:bg-primary/10" : "border-white/5 hover:border-white/15 hover:bg-white/[0.03] bg-card"}`}>
-                    <div className={`flex h-9 w-9 items-center justify-center rounded-lg text-lg transition-colors ${selectedModel === x.id ? "bg-primary/10" : "bg-secondary group-hover:bg-white/5"}`}>{x.icon}</div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2"><span className="text-sm font-medium">{x.name}</span><Badge className="text-[10px] px-1.5 py-0 bg-primary/20 text-primary border-0">{x.credits}</Badge></div>
-                      <p className="text-xs text-muted-foreground truncate">{x.desc}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
+              <Select value={selectedModel} onValueChange={v => v && setSelectedModel(v)}>
+                <SelectTrigger className="h-12 bg-card border-white/5 rounded-xl text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {models.map(x => (
+                    <SelectItem key={x.id} value={x.id}>
+                      <span className="flex items-center gap-3">
+                        <span>{x.name}</span>
+                        <span className="text-xs text-white/40">{x.desc}</span>
+                        <Badge className="text-[10px] px-1.5 py-0 bg-primary/20 text-primary border-0 ml-auto">{x.credits}积分</Badge>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Video Mode */}
