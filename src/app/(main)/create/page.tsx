@@ -37,8 +37,8 @@ const cardHover = "transition-all duration-200 hover:-translate-y-0.5 hover:shad
 export default function CreatePage() {
   const [mode, setMode] = useState("text2video");
   const [prompt, setPrompt] = useState("");
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [selectedModel, setSelectedModel] = useState("seedance-1.0-pro-fast");
   const [videoMode, setVideoMode] = useState("standard");
   const [duration, setDuration] = useState("5");
@@ -49,18 +49,20 @@ export default function CreatePage() {
   const [charCount, setCharCount] = useState(0);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) { setImageFile(f); setImagePreview(URL.createObjectURL(f)); }
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setImageFiles(prev => [...prev, ...files]);
+    files.forEach(f => setImagePreviews(prev => [...prev, URL.createObjectURL(f)]));
   };
 
   const handleGenerate = async () => {
     if (mode === "text2video" && !prompt.trim()) { toast.error("请输入视频描述"); return; }
-    if (mode === "image2video" && !imageFile) { toast.error("请上传素材图片"); return; }
+    if (mode === "image2video" && imageFiles.length === 0) { toast.error("请上传素材图片"); return; }
     setGenerating(true); setTaskStatus({ status: "pending", progress: 0 });
     try {
       const res = await fetch("/api/ai/generate", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: mode, model: selectedModel, prompt: prompt || null, imageUrl: imagePreview, duration: parseInt(duration), aspectRatio }),
+        body: JSON.stringify({ type: mode, model: selectedModel, prompt: prompt || null, imageUrl: imagePreviews[0] || null, duration: parseInt(duration), aspectRatio }),
       });
       if (!res.ok) { toast.error((await res.json()).error || "生成失败"); setGenerating(false); return; }
       pollTaskStatus((await res.json()).taskId);
@@ -178,15 +180,30 @@ export default function CreatePage() {
             <div className="bg-card border border-white/5 hover:border-white/10 rounded-xl overflow-hidden transition-colors">
               {mode === "image2video" && (
                 <div className="p-4 border-b border-white/5">
-                  {imagePreview ? (
-                    <div className="relative inline-block">
-                      <img src={imagePreview} alt="" className="h-20 rounded-lg" />
-                      <button onClick={() => { setImageFile(null); setImagePreview(null); }} className={`absolute -top-2 -right-2 p-0.5 rounded-full bg-destructive text-white hover:bg-destructive/80 ${btnHover}`}><XCircle className="h-3.5 w-3.5" /></button>
+                  {imagePreviews.length > 0 ? (
+                    <div className="flex gap-2 flex-wrap">
+                      {imagePreviews.map((src, i) => (
+                        <div key={i} className="relative">
+                          <img src={src} alt="" className="h-20 rounded-lg" />
+                          <button
+                            onClick={() => {
+                              setImageFiles(prev => prev.filter((_, idx) => idx !== i));
+                              setImagePreviews(prev => { URL.revokeObjectURL(prev[i]); return prev.filter((_, idx) => idx !== i); });
+                            }}
+                            className={`absolute -top-2 -right-2 p-0.5 rounded-full bg-destructive text-white hover:bg-destructive/80 ${btnHover}`}>
+                            <XCircle className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                      <label className={`flex items-center justify-center h-20 w-20 rounded-lg border-2 border-dashed border-white/10 text-white/30 hover:text-white/60 hover:border-white/20 cursor-pointer transition-all ${btnHover}`}>
+                        <Upload className="h-5 w-5" />
+                        <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
+                      </label>
                     </div>
                   ) : (
                     <label className={`flex items-center gap-2 text-sm text-white/50 hover:text-white cursor-pointer transition-colors ${btnHover}`}>
-                      <Upload className="h-4 w-4" />点击上传图片
-                      <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
+                      <Upload className="h-4 w-4" />点击上传图片（可批量选择）
+                      <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
                     </label>
                   )}
                 </div>
