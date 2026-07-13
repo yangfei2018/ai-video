@@ -9,7 +9,7 @@ const MODEL_MAP: Record<string, string> = {
   "seedance-2.0": "doubao-seedance-2.0",
   "seedance-2.0-fast": "doubao-seedance-2.0-fast",
   "seedance-2.0-mini": "doubao-seedance-2.0-mini",
-  "seedance-1.5-pro": "doubao-seedance-1-5-pro-251215",
+  "seedance-1.5-pro": "doubao-seedance-1.5-pro",
   "seedance-1.0-pro": "doubao-seedance-1-0-pro-250528",
   "seedance-1.0-pro-fast": "doubao-seedance-1-0-pro-fast-251015",
   "seedance-1.0-lite-t2v": "doubao-seedance-1-0-lite-t2v-250428",

@@ -31,7 +31,7 @@ async function seedanceRequest(endpoint, body) {
 }
 
 const MODEL_MAP = {
-  "seedance-1.5-pro": "doubao-seedance-1-5-pro-251215",
+  "seedance-1.5-pro": "doubao-seedance-1.5-pro",
   "seedance-1.0-pro": "doubao-seedance-1-0-pro-250528",
   "seedance-1.0-pro-fast": "doubao-seedance-1-0-pro-fast-251015",
   "seedance-1.0-lite-t2v": "doubao-seedance-1-0-lite-t2v-250428",
