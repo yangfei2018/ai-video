@@ -70,20 +70,22 @@ const worker = new Worker("video-generation", async (job) => {
   if (cfg.prompt) content.push({ type: "text", text: cfg.prompt });
 
   try {
-    // 提交任务
-    console.log(`[Worker] 提交任务: model=${modelId} duration=${duration}s resolution=${resolution}`);
-    console.log(`[Worker] Prompt: ${(cfg.prompt || "(无)").slice(0, 300)}`);
+    // Seedance 2.0 传4K，1.x 传1080P
+    const isSeedance2 = cfg.model?.startsWith("seedance-2");
+    const resolution = cfg.resolution || (isSeedance2 ? "4K" : "1080P");
+
+    // 打印 prompt（方便对比）
+    console.log(`[Worker] 模型: ${modelId} | 时长: ${duration}s | 分辨率: ${resolution}`);
+    console.log(`[Worker] Prompt: ${(cfg.prompt || "(仅图片)").slice(0, 500)}`);
+
     // 干跑模式：只输出 prompt，不调 API
     if (process.env.DRY_RUN === "true") {
-      console.log(`[Worker] DRY_RUN 模式，跳过实际 API 调用`);
+      console.log(`[Worker] DRY_RUN 跳过 API`);
       await prisma.aIGeneration.update({
         where: { id: generationId }, data: { status: "completed", outputVideoUrl: "", progress: 100, completedAt: new Date(), errorMessage: "DRY_RUN" },
       });
       return;
     }
-    // Seedance 2.0 传4K，1.x 传1080P
-    const isSeedance2 = cfg.model?.startsWith("seedance-2");
-    const resolution = cfg.resolution || (isSeedance2 ? "4K" : "1080P");
     const task = await seedanceRequest("/contents/generations/tasks", {
       model: modelId, content, ratio: cfg.aspectRatio || "16:9", duration,
       resolution,
