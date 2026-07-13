@@ -37,14 +37,14 @@ export default function LoginPage() {
   const handleCodeLogin = async () => {
     setLoading(true);
     const res = await signIn(loginType === "phone" ? "phone-code" : "email-code", { redirect: false, phone: loginType === "phone" ? phone : undefined, email: loginType === "email" ? email : undefined, code });
-    if (res?.ok) { toast.success("登录成功"); router.push("/create"); router.refresh(); } else toast.error("验证码错误");
+    if (res?.ok && !res?.error) { toast.success("登录成功"); router.push("/create"); router.refresh(); } else toast.error(res?.error ? "验证码错误" : "登录失败");
     setLoading(false);
   };
 
   const handlePasswordLogin = async () => {
     setLoading(true);
     const res = await signIn("password", { redirect: false, account, password });
-    if (res?.ok) { toast.success("登录成功"); router.push("/create"); router.refresh(); } else toast.error("账号或密码错误");
+    if (res?.ok && !res?.error) { toast.success("登录成功"); router.push("/create"); router.refresh(); } else toast.error("账号或密码错误");
     setLoading(false);
   };
 

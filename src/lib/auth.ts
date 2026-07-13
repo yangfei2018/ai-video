@@ -25,11 +25,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         const { prisma } = await import("./prisma");
-        let user = await prisma.user.findUnique({ where: { phone: credentials.phone as string } });
-        if (!user) {
-          user = await prisma.user.create({ data: { phone: credentials.phone as string, name: `用户${(credentials.phone as string).slice(-4)}` } });
-          await prisma.userCredits.create({ data: { userId: user.id, balance: 20, totalEarned: 20 } });
-        }
+        const user = await prisma.user.findUnique({ where: { phone: credentials.phone as string } });
+        if (!user) return null;
         return { id: user.id, name: user.name, phone: user.phone };
       },
     }),
@@ -49,11 +46,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         const { prisma } = await import("./prisma");
-        let user = await prisma.user.findUnique({ where: { email: credentials.email as string } });
-        if (!user) {
-          user = await prisma.user.create({ data: { email: credentials.email as string, name: (credentials.email as string).split("@")[0] } });
-          await prisma.userCredits.create({ data: { userId: user.id, balance: 20, totalEarned: 20 } });
-        }
+        const user = await prisma.user.findUnique({ where: { email: credentials.email as string } });
+        if (!user) return null;
         return { id: user.id, name: user.name, email: user.email };
       },
     }),

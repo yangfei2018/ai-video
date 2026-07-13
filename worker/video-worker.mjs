@@ -30,8 +30,20 @@ async function seedanceRequest(endpoint, body) {
   return res.json();
 }
 
+async function seedanceGet(endpoint) {
+  const res = await fetch(`${BASE}${endpoint}`, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${API_KEY}` },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `API ${res.status}`);
+  }
+  return res.json();
+}
+
 const MODEL_MAP = {
-  "seedance-1.5-pro": "doubao-seedance-1.5-pro",
+  "seedance-1.5-pro": "doubao-seedance-1-5-pro-251215",
   "seedance-1.0-pro": "doubao-seedance-1-0-pro-250528",
   "seedance-1.0-pro-fast": "doubao-seedance-1-0-pro-fast-251015",
   "seedance-1.0-lite-t2v": "doubao-seedance-1-0-lite-t2v-250428",
@@ -54,8 +66,9 @@ const worker = new Worker("video-generation", async (job) => {
 
   try {
     // 提交任务
+    console.log(`[Worker] 提交任务: model=${modelId} cfg.model=${cfg.model} duration=${Math.min(cfg.duration || 5, 12)}`);
     const task = await seedanceRequest("/contents/generations/tasks", {
-      model: modelId, content, ratio: cfg.aspectRatio || "16:9", duration: cfg.duration || 5, watermark: false,
+      model: modelId, content, ratio: cfg.aspectRatio || "16:9", duration: Math.min(cfg.duration || 5, 12),
     });
     await job.updateProgress(15);
     console.log(`[Worker] 任务已提交: ${task.id}`);
@@ -64,7 +77,7 @@ const worker = new Worker("video-generation", async (job) => {
     let result;
     for (let i = 0; i < 180; i++) {
       await new Promise(r => setTimeout(r, 2000));
-      result = await seedanceRequest(`/contents/generations/tasks/${task.id}`, {});
+      result = await seedanceGet(`/contents/generations/tasks/${task.id}`);
       const progress = 15 + Math.min(80, Math.round((i / 180) * 80));
       await job.updateProgress(progress);
       await prisma.aIGeneration.update({ where: { id: generationId }, data: { progress } });

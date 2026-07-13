@@ -37,7 +37,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body });
       if (res.ok) {
         toast.success("注册成功"); const r = await signIn("password", { redirect: false, account: mode === "phone" ? phone : email, password });
-        if (r?.ok) { router.push("/create"); router.refresh(); }
+        if (r?.ok && !r?.error) { router.push("/create"); router.refresh(); }
       } else toast.error((await res.json()).error || "注册失败");
     } catch { toast.error("注册失败"); } finally { setLoading(false); }
   };
