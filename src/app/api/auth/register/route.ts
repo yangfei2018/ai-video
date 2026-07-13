@@ -13,7 +13,8 @@ export async function POST(req: NextRequest) {
         const valid = await verifyCode(phone, email, code);
         if (!valid) return NextResponse.json({ error: "验证码无效或已过期" }, { status: 400 });
         if (findDevUser(phone, email)) return NextResponse.json({ error: "该账号已注册" }, { status: 409 });
-        createDevUser({ phone: phone || null, email: email || null, name: phone ? "用户" + phone.slice(-4) : email!.split("@")[0] });
+        const hashedPwd = password && password.length >= 6 ? await bcrypt.hash(password, 10) : null;
+        createDevUser({ phone: phone || null, email: email || null, password: hashedPwd, name: phone ? "用户" + phone.slice(-4) : email!.split("@")[0] });
         return NextResponse.json({ success: true });
       }
       if (!password || password.length < 6) return NextResponse.json({ error: "密码至少6位" }, { status: 400 });
@@ -30,7 +31,8 @@ export async function POST(req: NextRequest) {
       if (!valid) return NextResponse.json({ error: "验证码无效或已过期" }, { status: 400 });
       const existing = phone ? await prisma.user.findUnique({ where: { phone } }) : await prisma.user.findUnique({ where: { email } });
       if (existing) return NextResponse.json({ error: "该账号已注册" }, { status: 409 });
-      const user = await prisma.user.create({ data: phone ? { phone, name: "用户" + phone.slice(-4) } : { email, name: email!.split("@")[0] } });
+      const hashedPwd = password && password.length >= 6 ? await bcrypt.hash(password, 10) : null;
+      const user = await prisma.user.create({ data: phone ? { phone, password: hashedPwd, name: "用户" + phone.slice(-4) } : { email, password: hashedPwd, name: email!.split("@")[0] } });
       await prisma.userCredits.create({ data: { userId: user.id, balance: 20, totalEarned: 20 } });
       return NextResponse.json({ success: true });
     }
