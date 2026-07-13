@@ -3,8 +3,9 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Video, Sparkles } from "lucide-react";
+import { Menu, X, Video, Sparkles, User, LayoutDashboard, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,8 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
+  const { data: session, status } = useSession();
+  const isLoggedIn = status === "authenticated" && session;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -62,12 +65,29 @@ export function Header() {
 
         {/* Right actions */}
         <div className="hidden md:flex items-center gap-3">
-          <Link href="/login" className="text-[17px] text-white/65 hover:text-white transition-colors tracking-wide">
-            登录
-          </Link>
-          <Button className="gap-1.5 bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white shadow-lg shadow-[#6366f1]/20" asChild>
-            <Link href="/create"><Sparkles className="h-4 w-4" />免费试用</Link>
-          </Button>
+          {isLoggedIn ? (
+            <>
+              <Link href="/dashboard" className="text-[17px] text-white/65 hover:text-white transition-colors tracking-wide flex items-center gap-1.5">
+                <LayoutDashboard className="h-4 w-4" />仪表盘
+              </Link>
+              <span className="text-white/20">|</span>
+              <span className="text-[17px] text-white/50 flex items-center gap-1.5">
+                <User className="h-4 w-4" />{session.user?.name || session.user?.email}
+              </span>
+              <Button className="gap-1.5 bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white shadow-lg shadow-[#6366f1]/20" asChild>
+                <Link href="/create"><Sparkles className="h-4 w-4" />开始创作</Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="text-[17px] text-white/65 hover:text-white transition-colors tracking-wide">
+                登录
+              </Link>
+              <Button className="gap-1.5 bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white shadow-lg shadow-[#6366f1]/20" asChild>
+                <Link href="/create"><Sparkles className="h-4 w-4" />免费试用</Link>
+              </Button>
+            </>
+          )}
         </div>
 
         <button className="md:hidden p-2 rounded-lg hover:bg-white/5 text-white/70" onClick={() => setMobileOpen(!mobileOpen)}>
@@ -87,8 +107,17 @@ export function Header() {
                   )}>{item.label}</Link>
               ))}
               <div className="flex gap-2 mt-4 pt-4 border-t border-white/5">
-                <Button variant="outline" className="flex-1 border-white/10 text-white/70" asChild><Link href="/login">登录</Link></Button>
-                <Button className="flex-1 gap-1 bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white" asChild><Link href="/create"><Sparkles className="h-4 w-4" />免费试用</Link></Button>
+                {isLoggedIn ? (
+                  <>
+                    <Button variant="outline" className="flex-1 border-white/10 text-white/70" asChild><Link href="/dashboard"><LayoutDashboard className="h-4 w-4 mr-1" />仪表盘</Link></Button>
+                    <Button className="flex-1 gap-1 bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white" asChild><Link href="/create"><Sparkles className="h-4 w-4" />开始创作</Link></Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="outline" className="flex-1 border-white/10 text-white/70" asChild><Link href="/login">登录</Link></Button>
+                    <Button className="flex-1 gap-1 bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white" asChild><Link href="/create"><Sparkles className="h-4 w-4" />免费试用</Link></Button>
+                  </>
+                )}
               </div>
             </nav>
           </motion.div>

@@ -10,6 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 
+// TODO: 短信验证码上线后改为 true
+const SHOW_PHONE_OPTION = false;
+
 export default function LoginPage() {
   const router = useRouter(); const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<"code" | "password">("code");
@@ -33,14 +36,14 @@ export default function LoginPage() {
 
   const handleCodeLogin = async () => {
     setLoading(true);
-    const res = await signIn("credentials", { redirect: false, phone: loginType === "phone" ? phone : undefined, email: loginType === "email" ? email : undefined, code });
+    const res = await signIn(loginType === "phone" ? "phone-code" : "email-code", { redirect: false, phone: loginType === "phone" ? phone : undefined, email: loginType === "email" ? email : undefined, code });
     if (res?.ok) { toast.success("登录成功"); router.push("/create"); router.refresh(); } else toast.error("验证码错误");
     setLoading(false);
   };
 
   const handlePasswordLogin = async () => {
     setLoading(true);
-    const res = await signIn("credentials", { redirect: false, account, password });
+    const res = await signIn("password", { redirect: false, account, password });
     if (res?.ok) { toast.success("登录成功"); router.push("/create"); router.refresh(); } else toast.error("账号或密码错误");
     setLoading(false);
   };
@@ -87,19 +90,21 @@ export default function LoginPage() {
 
             {mode === "code" ? (
               <div className="space-y-5">
-                {/* 手机/邮箱切换 */}
-                <div className="flex gap-2">
-                  <button onClick={() => setLoginType("email")}
-                    className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
-                      ${loginType === "email" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
-                    <Mail className="h-4 w-4" />邮箱
-                  </button>
-                  <button onClick={() => setLoginType("phone")}
-                    className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
-                      ${loginType === "phone" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
-                    <Phone className="h-4 w-4" />手机号
-                  </button>
-                </div>
+                {/* 手机/邮箱切换 — 短信上线后放开 */}
+                {SHOW_PHONE_OPTION && (
+                  <div className="flex gap-2">
+                    <button onClick={() => setLoginType("email")}
+                      className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
+                        ${loginType === "email" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
+                      <Mail className="h-4 w-4" />邮箱
+                    </button>
+                    <button onClick={() => setLoginType("phone")}
+                      className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
+                        ${loginType === "phone" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
+                      <Phone className="h-4 w-4" />手机号
+                    </button>
+                  </div>
+                )}
 
                 {loginType === "phone" ? (
                   <Input className="h-14 bg-white/[0.03] border-white/[0.08] rounded-2xl text-base px-5 focus:border-[#6366f1]/40 placeholder:text-white/20" placeholder="请输入手机号" value={phone} onChange={e => setPhone(e.target.value)} />

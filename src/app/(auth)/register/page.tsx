@@ -10,6 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 
+// TODO: 短信验证码上线后改为 true
+const SHOW_PHONE_OPTION = false;
+
 export default function RegisterPage() {
   const router = useRouter(); const [loading, setLoading] = useState(false); const [mode, setMode] = useState<"phone"|"email">("email");
   const [phone, setPhone] = useState(""); const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
@@ -33,7 +36,7 @@ export default function RegisterPage() {
       const body = JSON.stringify(mode === "phone" ? { phone, password, code } : { email, password, code });
       const res = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body });
       if (res.ok) {
-        toast.success("注册成功"); const r = await signIn("credentials", { redirect: false, phone: mode === "phone" ? phone : undefined, email: mode === "email" ? email : undefined, code });
+        toast.success("注册成功"); const r = await signIn("password", { redirect: false, account: mode === "phone" ? phone : email, password });
         if (r?.ok) { router.push("/create"); router.refresh(); }
       } else toast.error((await res.json()).error || "注册失败");
     } catch { toast.error("注册失败"); } finally { setLoading(false); }
@@ -68,18 +71,21 @@ export default function RegisterPage() {
               <span className="font-bold text-amber-400">20 积分</span>
             </div>
 
-            <div className="flex gap-2 mb-8">
-              <button onClick={() => setMode("email")}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
-                  ${mode === "email" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
-                <Mail className="h-4 w-4" />邮箱
-              </button>
-              <button onClick={() => setMode("phone")}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
-                  ${mode === "phone" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
-                <Phone className="h-4 w-4" />手机号
-              </button>
-            </div>
+            {/* 手机/邮箱切换 — 短信上线后放开 */}
+            {SHOW_PHONE_OPTION && (
+              <div className="flex gap-2 mb-8">
+                <button onClick={() => setMode("email")}
+                  className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
+                    ${mode === "email" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
+                  <Mail className="h-4 w-4" />邮箱
+                </button>
+                <button onClick={() => setMode("phone")}
+                  className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
+                    ${mode === "phone" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
+                  <Phone className="h-4 w-4" />手机号
+                </button>
+              </div>
+            )}
 
             <div className="space-y-5">
               {mode === "phone" ? (
