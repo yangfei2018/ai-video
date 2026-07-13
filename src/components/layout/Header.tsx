@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Video, Sparkles, User, LayoutDashboard, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -74,6 +74,9 @@ export function Header() {
               <span className="text-[17px] text-white/50 flex items-center gap-1.5">
                 <User className="h-4 w-4" />{session.user?.name || session.user?.email}
               </span>
+              <button onClick={() => signOut({ callbackUrl: "/" })} className="text-[17px] text-white/35 hover:text-white/70 transition-colors tracking-wide flex items-center gap-1.5" title="退出登录">
+                <LogOut className="h-4 w-4" />
+              </button>
               <Button className="gap-1.5 bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white shadow-lg shadow-[#6366f1]/20" asChild>
                 <Link href="/create"><Sparkles className="h-4 w-4" />开始创作</Link>
               </Button>
