@@ -1,108 +1,117 @@
 /**
  * TikTok 电商视频提示词引擎
- * 基于 Seedance 官方推荐的四层提示词架构 + 22种爆款视频模板
  *
- * 参考来源:
- * - Seedance 2.0 for Ecommerce 官方文档
- * - KeRo-AI-Prompt-Library (GitHub)
- * - 2026 跨境 AI 视频创作全链路指南
+ * 基于 higgsfield-seedance2-jineng (675★) 的专业提示词模板
+ * 集成 07-ecommerce-ad / 09-product-360 两个 Claude Code Skill
+ *
+ * 架构：Hook(2s) → 产品展示(3-5s) → 细节推进(3-5s) → 场景融入(2-3s) → 收尾(2s)
  */
 
-// ========== 品类 × 场景模板 ==========
-// Seedance 官方推荐的电影级四层体系：镜头语言 + 光影风格 + 场景设定 + 叙事逻辑
+// ========== 12 种 Hook（2秒开场抓注意力） ==========
+const HOOKS: Record<string, string> = {
+  "product-drop": "Dark minimal background. Product descends with motion blur into frame, dramatic lighting shift on impact. Slow-motion landing",
+  "texture-asmr": "Extreme macro close-up of product texture — fabric weave, metal grain, surface detail. Satisfying slow reveal, ASMR quality",
+  "before-after": "Split-screen transformation. Left: problem state. Right: solved with product. Dramatic reveal, visual shock contrast",
+  "stop-scroll": "Model looks directly at camera, hand gesture to stop scrolling, confident eye contact, trending TikTok direct-address style",
+  "unboxing": "Hands open premium packaging slowly, product emerges into soft light, satisfying unwrap sounds, premium reveal moment",
+  "color-variants": "Products line up in formation, each rotating to show different colors, quick cuts matching music beat, visual cascade",
+  "ingredient-burst": "Product ingredients explode outward in slow motion — dynamic, colorful, energetic, frozen moment then resume",
+  "problem-snap": "Quick text overlay of pain point → product appears with solution guarantee text, before/after flash, satisfying resolution",
+  "in-hand-tease": "Hands holding product, demonstrating ONE key feature in 2 seconds, finger tracing detail, quick smirk or nod of approval",
+  "lifestyle-flash": "Quick flash-cut to beautiful relatable lifestyle scene — product integrated naturally, aspirational moment, golden hour",
+  "scarcity": "Text overlay 'Limited Drop' or 'Only X Left', product pulses with subtle glow, urgency signal, countdown aesthetic",
+  "creator-reaction": "Creator unboxes product, eyes light up, genuine surprise, brief gasp or silent 'wow' moment, authentic reaction",
+};
 
-interface PromptTemplate {
-  camera: string;
+// ========== 品类 × 完整广告模板（基于07-ecommerce-ad的5个Example） ==========
+interface AdTemplate {
+  hook: string;
+  showcase: string;
+  detail: string;
+  lifestyle: string;
+  finale: string;
   lighting: string;
-  scene: string;
-  narrative: string;
-  suffix: string;
+  colorGrade: string;
+  music: string;
 }
 
-const TEMPLATES: Record<string, PromptTemplate> = {
-  // 3C 数码
-  electronics: {
-    camera: "Close-up macro shot, slow dolly-in, 45-degree orbital rotation, shallow depth of field",
-    lighting: "Dramatic studio rim lighting, blue-white highlights on metallic edges, high contrast",
-    scene: "Sleek dark marble surface, modern minimalist setting, floating ambient particles",
-    narrative: "Problem (noise) → Solution (product on) → Satisfaction (peaceful smile)",
-    suffix: "Same product across all scenes, premium tech commercial, 4K",
-  },
-  // 时尚服装
+const AD_TEMPLATES: Record<string, AdTemplate> = {
+  // 时尚服饰
   fashion: {
-    camera: "Slow vertical tilt from hem to collar, 15° pan right, fabric gently moving in breeze",
-    lighting: "Studio soft light + warm golden hour overlay, sun-drenched aesthetic",
-    scene: "Airy minimal studio, invisible mannequin display, natural window light",
-    narrative: "Reveal design → Show fabric texture → Demonstrate fit & movement",
-    suffix: "Same garment across all scenes, luxury fashion editorial, 4K",
+    hook: HOOKS["lifestyle-flash"],
+    showcase: "Smooth 360° rotation on invisible mannequin, fabric flowing gently, multi-angle views showing drape and fit. 6-8 second full rotation",
+    detail: "Macro push-in on fabric texture, stitching detail, zipper/button close-up. Start wide, zoom into detail, zoom into macro, zoom back out. 3-5 zoom layers",
+    lifestyle: "Model walking outdoors in golden hour, natural confident stride, candid movement, urban or garden setting. Warm sunlight through fabric",
+    finale: "Return to hero angle front-facing. Brand name fade-in. Gentle slow spin. Light flare finish",
+    lighting: "Natural window light for studio shots | Warm golden hour for lifestyle | Studio key light from 45° top-left for product | 60% fill light",
+    colorGrade: "Warm, romantic tones on lifestyle | Clean white for product shots | Slight warmth (3500K)",
+    music: "Upbeat sophisticated 120 BPM trending audio",
   },
   // 美妆护肤
   beauty: {
-    camera: "Slow zoom-in to tight close-up on label, circular orbit, macro detail",
-    lighting: "Ring light soft diffused, specular highlight on cap, warm glow",
-    scene: "Frosted glass surface, surrounded by natural ingredients (rose petals/green tea)",
-    narrative: "Problem (dry skin) → Application (smooth texture) → Result (glowing skin)",
-    suffix: "Same product across all scenes, clean beauty aesthetic, 4K",
+    hook: HOOKS["texture-asmr"],
+    showcase: "Product centered on frosted glass, surrounded by natural ingredients. Slow orbital rotation, 45° angle. Dropper/spatula slow-motion application",
+    detail: "Macro push-in on serum texture — viscosity, clarity, absorption. Before/after on skin. Water droplet close-up with condensation",
+    lifestyle: "Model applying product in bright bathroom, morning sunlight, genuine skincare routine, self-care moment, glowing skin visible",
+    finale: "Return to hero angle. Key benefit text overlay. Bottle with soft rim light glow. Gentle spin to rest",
+    lighting: "Bright diffused window light (5600K) | Warm uplighting on bottle | Soft ring light for skin glow | Minimal shadows",
+    colorGrade: "Warm glowing skin tones | Bright golden bottle highlights | Clean white background",
+    music: "Uplifting light 110 BPM wellness vibe",
+  },
+  // 3C 数码
+  electronics: {
+    hook: HOOKS["product-drop"],
+    showcase: "Product on dark marble surface. Slow dolly-in to 45° orbital rotation. Blue-white LED accent lighting. Metallic edges catching rim light",
+    detail: "Macro push-in on texture — aluminum grain, button detail, port precision. Exploded view if applicable. Feature callout overlays",
+    lifestyle: "Quick cuts: person using product in modern workspace, commute, gym. Sleek futuristic aesthetic. Urban night setting",
+    finale: "All products shown in formation. Key spec text overlay. Blue accent light sweep across product. Slow fade",
+    lighting: "45° top-left key light, cool 5600K | Blue accent rim light | Dark background with subtle gradient | Reflective black surface",
+    colorGrade: "Cool tech-forward (blacks, blues, subtle whites) | High contrast | 99% sRGB accuracy",
+    music: "Modern electronic 130 BPM trend-forward",
   },
   // 食品饮料
   food: {
-    camera: "Top-down overhead shot, slow push-in, macro close-up of texture, steam rising",
-    lighting: "Warm amber lighting, soft diffused window light, golden hour food glow",
-    scene: "Rustic wooden table, natural ingredients scattered, artisan kitchen setting",
-    narrative: "Reveal food → Highlight texture/sizzle → Satisfying bite → Happy reaction",
-    suffix: "Same dish across all scenes, cinematic food photography, 4K",
+    hook: HOOKS["texture-asmr"],
+    showcase: "Top-down overhead, slow push-in, steam rising, ingredients scattered. Warm amber lighting. Slow-motion pouring with condensation",
+    detail: "Macro on texture — crust, crumb, melt, sizzle. Ingredient close-ups. Cross-section reveal. Steam and particle detail",
+    lifestyle: "Friends gathering, clinking glasses, warm cozy kitchen. Natural laughter, candlelight. First-person POV taking bite",
+    finale: "Final plating shot. Brand name with warm glow. 'Order Now' CTA. Gentle steam fade",
+    lighting: "Golden hour natural light | Warm uplighting from below | Soft diffused fill | 3200K warm tone",
+    colorGrade: "Warm golden cozy tones (coffee browns, amber light) | Appetizing saturation | Rich blacks",
+    music: "Acoustic warm 90 BPM morning vibes | ASMR pouring, sizzling sounds",
   },
-  // 家居用品
-  home: {
-    camera: "Slow panning wide shot, smooth dolly-in, detail close-up of material",
-    lighting: "Natural sunlight from large window, warm cozy atmosphere, soft shadows",
-    scene: "Modern Scandinavian interior, cozy lived-in space, morning light",
-    narrative: "Problem (clutter) → Solution (product organizes) → Result (clean space)",
-    suffix: "Same room across all scenes, interior design aesthetic, 4K",
-  },
-  // 运动户外
-  sport: {
-    camera: "Drone establishing shot, low-angle hero shot, dynamic action tracking",
-    lighting: "Golden hour natural light, warm amber rim light, high contrast shadows",
-    scene: "Outdoor mountain/lake/forest, expansive natural landscape, adventure mood",
-    narrative: "Challenge (terrain) → Product in action → Achievement (summit/view)",
-    suffix: "Same location across all scenes, adventure documentary style, 4K",
+  // 珠宝配饰
+  jewelry: {
+    hook: HOOKS["product-drop"],
+    showcase: "Product on black velvet in spotlight. Dramatic single hard light creating facet sparkle. Ultra-slow 360° rotation, 15+ seconds. Diamond fire catching light",
+    detail: "Macro push-in on stone facets, setting detail, hallmark engraving. Extreme close-up of sparkle pattern. Light passing through gemstone",
+    lifestyle: "Elegant hand wearing piece, candlelit dinner setting, romantic warm lighting. Slow intimate movements. Soft focus background",
+    finale: "Return to hero angle on velvet. Brand name elegant serif font. Gentle sparkle animation. Slow fade to black",
+    lighting: "30° side hard directional light for sparkle | Minimal fill for drama | Strong rim light | Dark gradient background",
+    colorGrade: "Warm romantic on lifestyle | Cool dramatic on product | Black velvet surface",
+    music: "Romantic piano/strings 80 BPM emotional score | Subtle sparkle sound",
   },
   // 通用电商
   default: {
-    camera: "Cinematic multi-shot, smooth product rotation, detail close-ups, slow motion",
-    lighting: "Professional studio lighting, soft diffused, clean product shadows",
-    scene: "Clean modern studio, white/grey background, premium commercial setting",
-    narrative: "Product reveal → Key feature demo → Usage scene → Satisfaction",
-    suffix: "Same product across all scenes, professional e-commerce video, 4K",
+    hook: HOOKS["stop-scroll"],
+    showcase: "Product centered on clean studio background. Smooth 360° rotation, 6-8 seconds. Key light from 45° top-left. Multi-angle showcase with pause at hero angle",
+    detail: "Macro push-in on key features — material texture, logo, unique design element. Start wide, zoom to detail, zoom back. 3-5 zoom layers",
+    lifestyle: "Product in natural use context — desk, home, outdoor. Authentic candid moment. Golden hour or soft window light. Relatable everyday scene",
+    finale: "Return to hero angle. Product name + key feature overlay. Gentle spin. Call to action text with subtle glow animation",
+    lighting: "45° top-left key light (5000K) | 60% fill from opposite side | Soft rim light for background separation | Clean white background",
+    colorGrade: "Clean professional commercial | Accurate product colors | Slight warmth for lifestyle | 99% sRGB",
+    music: "Modern upbeat 110 BPM trending audio | Professional and energetic",
   },
 };
 
-// TikTok 爆款视频类型模板（可选覆盖 narrative）
-const HOOK_TEMPLATES: Record<string, string> = {
-  // 开箱测评
-  unboxing: "ASMR unboxing sounds, satisfying package reveal, slow careful unwrapping, close-up texture, premium experience",
-  // 对比测试
-  comparison: "Split screen before vs after, dramatic transformation, side-by-side comparison, visual proof, shock factor",
-  // UGC 种草
-  ugc: "Hand-held POV, authentic real person review, natural home lighting, genuine reaction, honest recommendation, trending TikTok aesthetic",
-  // 教程演示
-  tutorial: "Step-by-step demonstration, text overlay instructions, fast cuts, easy to follow, satisfying result, educational vibe",
-  // 暴力测试
-  extreme: "Extreme durability test, hammer/water/drop test, product survives intact, visual shock, satisfying durability proof",
-  // 源头工厂
-  factory: "Warehouse shelves stacked high, factory worker packing orders, amazing value showcase, raw authentic feel, trending factory style",
-};
-
-/** 检测品类 */
+/** 品类检测 */
 function detectCategory(prompt: string): string {
   const rules: Record<string, string[]> = {
-    fashion: ["dress", "shirt", "skirt", "suit", "jacket", "pants", "shoe", "bag", "连衣裙", "衬衫", "衣服", "裤子", "鞋", "包", "穿搭", "ootd"],
-    beauty: ["makeup", "lipstick", "cream", "serum", "skincare", "口红", "护肤", "美妆", "精华", "面膜", "粉底"],
-    electronics: ["phone", "earphone", "headphone", "watch", "camera", "laptop", "手机", "耳机", "手表", "电脑", "平板", "充电"],
-    food: ["food", "snack", "drink", "coffee", "tea", "零食", "饮料", "咖啡", "蛋糕", "面包", "肉", "水果", "食品"],
-    home: ["home", "furniture", "lamp", "sofa", "kitchen", "家居", "家具", "厨房", "收纳", "装饰", "灯", "沙发"],
-    sport: ["sport", "yoga", "fitness", "outdoor", "camp", "运动", "健身", "瑜伽", "户外", "跑步", "登山", "野营"],
+    fashion: ["dress", "shirt", "skirt", "suit", "jacket", "pants", "shoe", "bag", "hat", "scarf", "连衣裙", "衬衫", "裤子", "鞋", "包", "帽子", "围巾", "穿搭", "ootd", "fashion", "clothing"],
+    beauty: ["makeup", "lipstick", "cream", "serum", "skincare", "口红", "护肤", "美妆", "精华", "面膜", "粉底", "beauty", "cosmetic", "香水", "perfume"],
+    electronics: ["phone", "earphone", "headphone", "watch", "camera", "laptop", "手机", "耳机", "手表", "电脑", "平板", "充电", "electronic", "gadget", "tech"],
+    food: ["food", "snack", "drink", "coffee", "tea", "cake", "零食", "饮料", "咖啡", "蛋糕", "面包", "食品", "餐饮", "美食", "料理"],
+    jewelry: ["ring", "necklace", "bracelet", "diamond", "gold", "silver", "戒指", "项链", "手链", "钻石", "黄金", "珠宝", "jewelry", "jewellery", "gem"],
   };
   const lower = prompt.toLowerCase();
   for (const [cat, keywords] of Object.entries(rules)) {
@@ -111,49 +120,52 @@ function detectCategory(prompt: string): string {
   return "default";
 }
 
-/** 检测视频类型 */
-function detectStyle(prompt: string): string {
+/** 检测 Hook 类型 */
+function detectHook(prompt: string): string {
   const rules: Record<string, string[]> = {
-    unboxing: ["开箱", "拆箱", "unboxing", "开盒", "开袋"],
-    comparison: ["对比", "前后", "before", "after", "区别", "vs", "效果"],
-    tutorial: ["教程", "怎么用", "使用", "how to", "步骤", "方法", "指南"],
-    ugc: ["种草", "推荐", "分享", "测评", "review", "心得", "体验"],
-    extreme: ["暴力", "测试", "挑战", "极限", "碾压", "摔", "砸", "踩"],
-    factory: ["工厂", "源头", "仓库", "清仓", "捡漏", "批发"],
+    "before-after": ["对比", "前后", "before", "after", "vs", "效果", "变化"],
+    unboxing: ["开箱", "拆箱", "unboxing", "开盒"],
+    "texture-asmr": ["材质", "细节", "特写", "ASMR", "asmr", "texture"],
+    "color-variants": ["颜色", "多色", "配色", "颜色对比", "variant"],
+    "problem-snap": ["痛点", "问题", "解决", "problem", "solution"],
+    "creator-reaction": ["测评", "种草", "推荐", "review"],
+    "in-hand-tease": ["功能", "使用", "演示", "操作"],
   };
   const lower = prompt.toLowerCase();
-  for (const [style, keywords] of Object.entries(rules)) {
-    if (keywords.some(k => lower.includes(k))) return style;
+  for (const [hook, keywords] of Object.entries(rules)) {
+    if (keywords.some(k => lower.includes(k))) return hook;
   }
-  return "";
+  return "stop-scroll"; // 默认直接对话式开场
 }
 
 /**
- * 主函数：TikTok 电商提示词增强
- * 基于 Seedance 四层架构 + TikTok 爆款模板
+ * TikTok 电商广告提示词生成
+ * 基于 675★ Higgsfield skills 的专业模板
  */
 export function enhancePrompt(userInput: string): string {
   const trimmed = userInput.trim();
 
-  // 已写很详细（>200字符），保留原样，只加 TikTok 电商后缀
+  // 已写详细（>200字符），保留原样加 TikTok 电商后缀
   if (trimmed.length > 200) {
-    return `TikTok e-commerce product video: ${trimmed}. Vertical 9:16 format, trending TikTok aesthetic, same product across all scenes, 4K.`;
+    return `TikTok e-commerce ad video: ${trimmed}. Vertical 9:16, trending TikTok aesthetic, same product across all scenes, 4K, 24fps cinematic.`;
   }
 
   const category = detectCategory(trimmed);
-  const style = detectStyle(trimmed);
-  const tpl = TEMPLATES[category] || TEMPLATES.default;
-  const hook = style ? HOOK_TEMPLATES[style] : "";
+  const hookType = detectHook(trimmed);
+  const tpl = AD_TEMPLATES[category] || AD_TEMPLATES.default;
+  const hook = HOOKS[hookType] || tpl.hook;
 
-  // 组装四层提示词
-  const parts = [
-    `Product: ${trimmed}`,
-    `Camera: ${tpl.camera}`,
-    `Lighting: ${tpl.lighting}`,
-    `Scene: ${tpl.scene}`,
-    `Narrative: ${hook || tpl.narrative}`,
-    `${tpl.suffix}. Vertical 9:16 format, TikTok trending 2026.`,
-  ];
-
-  return parts.join(". ");
+  // 组装完整广告脚本
+  return [
+    `Generate a TikTok e-commerce ad video for "${trimmed}" on Seedance 2.0.`,
+    `[OPENING HOOK - 2 seconds] ${hook}`,
+    `[PRODUCT SHOWCASE - 3-5 seconds] ${tpl.showcase}`,
+    `[DETAIL PROGRESSION - 3-5 seconds] ${tpl.detail}`,
+    `[LIFESTYLE CONTEXT - 2-3 seconds] ${tpl.lifestyle}`,
+    `[FINALE - 2 seconds] ${tpl.finale}`,
+    `[LIGHTING] ${tpl.lighting}`,
+    `[COLOR GRADE] ${tpl.colorGrade}`,
+    `[MUSIC] ${tpl.music}`,
+    `Technical: 9:16 vertical format, 24fps cinematic, 1080p, same product across all scenes, smooth camera movements, no jump cuts. TikTok trending 2026 aesthetic.`,
+  ].join(". ");
 }
