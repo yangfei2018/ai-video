@@ -4,7 +4,7 @@ module.exports = {
     {
       // Next.js 应用
       name: "ai-video",
-      script: "node_modules/.bin/next",
+      script: "node_modules/next/dist/bin/next",
       args: "start",
       cwd: "/opt/ai-video",
       instances: 1,
@@ -22,25 +22,6 @@ module.exports = {
       max_memory_restart: "1G",
       max_restarts: 10,
       restart_delay: 5000,
-    },
-    {
-      // 视频生成 Worker
-      name: "ai-video-worker",
-      script: "node_modules/.pnpm/tsx@*/node_modules/tsx/dist/cli.mjs",
-      args: "worker/video-worker.ts",
-      cwd: "/opt/ai-video",
-      instances: 1,
-      exec_mode: "fork",
-      env: {
-        NODE_ENV: "production",
-      },
-      error_file: "/opt/ai-video/logs/worker-error.log",
-      out_file: "/opt/ai-video/logs/worker-out.log",
-      log_date_format: "YYYY-MM-DD HH:mm:ss Z",
-      merge_logs: true,
-      max_memory_restart: "2G",
-      max_restarts: 5,
-      restart_delay: 10000,
     },
   ],
 };
