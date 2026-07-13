@@ -13,7 +13,7 @@ import { toast } from "sonner";
 export default function LoginPage() {
   const router = useRouter(); const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<"code" | "password">("code");
-  const [loginType, setLoginType] = useState<"phone" | "email">("phone");
+  const [loginType, setLoginType] = useState<"phone" | "email">("email");
   const [phone, setPhone] = useState(""); const [email, setEmail] = useState("");
   const [code, setCode] = useState(""); const [account, setAccount] = useState("");
   const [password, setPassword] = useState(""); const [countdown, setCountdown] = useState(0);
@@ -89,15 +89,15 @@ export default function LoginPage() {
               <div className="space-y-5">
                 {/* 手机/邮箱切换 */}
                 <div className="flex gap-2">
-                  <button onClick={() => setLoginType("phone")}
-                    className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
-                      ${loginType === "phone" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
-                    <Phone className="h-4 w-4" />手机号
-                  </button>
                   <button onClick={() => setLoginType("email")}
                     className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
                       ${loginType === "email" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
                     <Mail className="h-4 w-4" />邮箱
+                  </button>
+                  <button onClick={() => setLoginType("phone")}
+                    className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
+                      ${loginType === "phone" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
+                    <Phone className="h-4 w-4" />手机号
                   </button>
                 </div>
 

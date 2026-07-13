@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 
 export default function RegisterPage() {
-  const router = useRouter(); const [loading, setLoading] = useState(false); const [mode, setMode] = useState<"phone"|"email">("phone");
+  const router = useRouter(); const [loading, setLoading] = useState(false); const [mode, setMode] = useState<"phone"|"email">("email");
   const [phone, setPhone] = useState(""); const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [code, setCode] = useState(""); const [countdown, setCountdown] = useState(0);
   const [showPwd, setShowPwd] = useState(false);
@@ -69,15 +69,15 @@ export default function RegisterPage() {
             </div>
 
             <div className="flex gap-2 mb-8">
-              <button onClick={() => setMode("phone")}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
-                  ${mode === "phone" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
-                <Phone className="h-4 w-4" />手机号
-              </button>
               <button onClick={() => setMode("email")}
                 className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
                   ${mode === "email" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
                 <Mail className="h-4 w-4" />邮箱
+              </button>
+              <button onClick={() => setMode("phone")}
+                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
+                  ${mode === "phone" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
+                <Phone className="h-4 w-4" />手机号
               </button>
             </div>
 
