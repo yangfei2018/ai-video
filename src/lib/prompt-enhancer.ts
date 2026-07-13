@@ -1,93 +1,123 @@
 /**
- * 电商视频提示词增强器
- * 自动将用户简短输入转换为电商风格的专业提示词
+ * TikTok 电商视频提示词增强器
+ * 专为 TikTok 电商及跨境商家打造，深度适配 TikTok 营销风格与算法逻辑
  */
 
-// 通用电商视频前缀
-const ECOM_BASE = "Professional e-commerce product video";
+// 视频类型模板
+const VIDEO_STYLES: Record<string, string> = {
+  // 商品展示 — 干净棚拍风
+  showcase: "Product showcase, {product}, smooth rotation on turntable, soft studio lighting, clean white background, close-up details, professional commercial, 4K, vertical 9:16",
+  // UGC 种草 — 真实使用感
+  ugc: "UGC style, real person using {product}, authentic reaction, natural home lighting, hand-held camera, first-person POV, genuine review vibes, trending TikTok aesthetic, vertical 9:16, 4K",
+  // 开箱 — 仪式感
+  unboxing: "ASMR unboxing, {product}, satisfying packaging reveal, close-up macro, clean aesthetic, slow careful unwrapping, premium unboxing experience, TikTok trending, vertical 9:16",
+  // 对比测试 — before/after
+  comparison: "Before and after transformation, {product} effect demonstration, split screen comparison, dramatic lighting change, satisfying reveal, viral TikTok format, vertical 9:16, 4K",
+  // 教程 — how-to
+  tutorial: "Quick tutorial, how to use {product}, step by step, clear demonstration, text overlay style, fast cuts, easy to follow, TikTok educational vibe, vertical 9:16",
+  // 场景穿搭 — 生活化
+  lifestyle: "Lifestyle scene, {product} in real daily use, natural outdoor light, candid moments, aesthetic vlog style, trending TikTok vibe, warm color grading, vertical 9:16, 4K",
+  // 快节奏混剪 — TikTok 爆款风
+  viral: "Fast-paced montage, {product}, quick cuts, trending transitions, dynamic camera movement, bold text overlays, energetic beat, viral TikTok hook, vertical 9:16, 4K",
+};
 
-// 场景模板
-const SCENE_TEMPLATES: Record<string, string> = {
-  // 服装
-  fashion: "model showcasing clothing, fashion runway style, fabric texture details, soft studio lighting, clean background, elegant movement, slow motion, 4K",
-  dress: "model wearing dress in natural sunlight, flowing fabric, outdoor garden setting, golden hour lighting, romantic elegance, cinematic, 4K",
-  shirt: "model wearing shirt, crisp fabric, modern office setting, natural window light, professional look, 4K",
+// 品类特征增强
+const CATEGORY_BOOSTS: Record<string, string> = {
+  // 服饰
+  fashion: "fashion item, fabric texture visible, flattering fit, on-trend style 2026, versatile outfit piece",
+  dress: "elegant dress, flowing movement, feminine silhouette, summer collection, romantic mood",
+  shirt: "stylish top, breathable cotton, casual chic, wardrobe essential, street style",
+  shoes: "trending footwear, sole details, on-foot shot, step motion, unboxing reveal",
+  bag: "luxury handbag, leather texture, capacity demo, outfit matching, designer aesthetic",
   // 美妆
-  beauty: "beauty product showcase, macro close-up, glass bottle with reflections, soft diffused lighting, luxury aesthetic, slow camera movement, 4K",
-  skincare: "skincare product, water droplets, natural ingredients, spa atmosphere, soft lighting, luxurious feel, macro shots, 4K",
-  lipstick: "lipstick application, vibrant colors, glossy texture, beauty studio lighting, smooth motion, fashion magazine style, 4K",
+  beauty: "beauty product, glass packaging, dropper detail, luxurious texture, spa atmosphere",
+  skincare: "skincare routine, water splash, before-after glow, glass skin effect, dermatologist approved",
+  lipstick: "lipstick swatch, bold pigment, smooth application, kiss-proof test, color comparison",
+  makeup: "full face makeup tutorial, seamless blending, HD close-up, makeup transformation, beauty influencer style",
+  // 3C
+  electronics: "tech gadget, unboxing experience, sleek design close-up, feature demonstration, futuristic vibe",
+  phone: "smartphone review, camera sample, screen display, slim bezel, tech lifestyle",
+  earphone: "wireless earbuds, charging case pop, noise cancellation demo, fitness lifestyle, compact design",
+  watch: "smartwatch feature demo, wrist shot, health tracking UI, sleek metal finish, daily wear",
   // 食品
-  food: "food product, appetizing presentation, steam rising, warm lighting, slow motion pouring, cinematic food photography, 4K",
-  snack: "snack unboxing, crispy texture, fun lifestyle setting, bright natural light, energetic mood, POV angle, 4K",
-  drink: "beverage pouring, condensation on glass, refreshing feel, summer vibe, golden hour, slow motion splash, 4K",
-  // 3C数码
-  electronics: "tech product showcase, sleek design, futuristic lighting, 360 rotation, detail close-ups, premium aesthetic, 4K",
-  phone: "smartphone unboxing, screen reflections, modern minimal setting, smooth camera movement, premium tech feel, 4K",
-  earphone: "wireless earbuds, dynamic lifestyle shots, urban setting, active movement, sleek design details, 4K",
+  food: "delicious food, steaming hot, cheese pull, crispy bite, mouthwatering close-up, foodie heaven",
+  snack: "snack unboxing, crunchy ASMR, flavor test, fun packaging, satisfying bite, mukbang style",
+  drink: "refreshing beverage, condensation droplets, pouring shot, ice clinking, summer thirst quencher",
   // 家居
-  home: "home product, cozy interior setting, natural light from window, lifestyle scene, warm atmosphere, slow panning shot, 4K",
-  furniture: "furniture showcase, spacious room, modern interior design, natural lighting, elegant simplicity, 4K",
+  home: "home decor, cozy room tour, natural sunlight, minimalist aesthetic, organization hack, clean girl style",
+  kitchen: "kitchen gadget demo, satisfying cooking process, time-lapse meal prep, modern kitchen, practical tool",
+  // 运动
+  sport: "sports gear, dynamic action shot, sweat-proof test, outdoor workout, athletic lifestyle, motivation vibe",
+  yoga: "yoga outfit, stretch fabric, flexibility demo, calm studio lighting, athletic elegance, mindful movement",
+  // 母婴
+  baby: "baby product, safe material, parent review, cute setup, nursery aesthetic, gentle colors, soft lighting",
+  pet: "pet supplies, adorable pet reaction, product test, fun interaction, pet parent life, warm home vibe",
   // 通用
-  default: "product showcase, cinematic lighting, smooth camera movement, clean background, professional commercial style, high quality, 4K",
+  default: "product highlight, premium quality, satisfying details, modern aesthetic, must-have item, trending now",
 };
 
-// 电商风格关键词
-const ECOM_KEYWORDS: Record<string, string[]> = {
-  fashion: ["fashion", "dress", "shirt", "skirt", "suit", "jacket", "pants", "clothing", "shoe", "bag"],
-  beauty: ["makeup", "beauty", "lipstick", "cream", "serum", "skincare", "facial", "cosmetic"],
-  food: ["food", "snack", "drink", "coffee", "tea", "wine", "cake", "bread", "meat", "vegetable", "fruit"],
-  electronics: ["phone", "laptop", "earphone", "headphone", "watch", "camera", "tablet", "charger", "cable"],
-  home: ["home", "furniture", "sofa", "bed", "lamp", "carpet", "curtain", "decoration", "kitchen"],
-};
+// TikTok 风格后缀
+const TIKTOK_SUFFIX = "TikTok viral style, engaging hook in first 2 seconds, vertical 9:16 format, natural lighting, authentic feel, trending 2026, no watermark";
 
 /** 检测商品类别 */
 function detectCategory(prompt: string): string {
+  const rules: [string, string[]][] = [
+    ["dress", ["dress", "skirt", "连衣裙", "裙子", "长裙", "短裙", "半身裙"]],
+    ["shirt", ["shirt", "t-shirt", "top", "blouse", "衬衫", "T恤", "卫衣", "上衣"]],
+    ["shoes", ["shoe", "sneaker", "boot", "鞋", "运动鞋", "靴子", "高跟鞋"]],
+    ["bag", ["bag", "purse", "backpack", "包", "钱包", "背包", "手提包"]],
+    ["skincare", ["skincare", "cream", "serum", "护肤", "面霜", "精华", "乳液"]],
+    ["lipstick", ["lipstick", "lip", "口红", "唇膏", "唇釉"]],
+    ["makeup", ["makeup", "cosmetic", "粉底", "眼影", "化妆", "腮红"]],
+    ["phone", ["phone", "iphone", "smartphone", "手机", "华为", "小米", "oppo"]],
+    ["earphone", ["earphone", "earbuds", "headphone", "耳机", "蓝牙耳机", "airpods"]],
+    ["watch", ["watch", "smartwatch", "手表", "智能手表"]],
+    ["snack", ["snack", "chip", "cookie", "零食", "饼干", "薯片", "糖果"]],
+    ["drink", ["drink", "coffee", "tea", "饮料", "咖啡", "奶茶", "果汁"]],
+    ["kitchen", ["kitchen", "cook", "厨房", "锅", "刀具", "料理"]],
+    ["yoga", ["yoga", "sport", "瑜伽", "健身", "运动", "跑步"]],
+    ["baby", ["baby", "kid", "toy", "婴儿", "宝宝", "儿童", "玩具"]],
+    ["pet", ["pet", "dog", "cat", "宠物", "猫", "狗", "猫咪"]],
+  ];
   const lower = prompt.toLowerCase();
-  for (const [cat, keywords] of Object.entries(ECOM_KEYWORDS)) {
+  for (const [cat, keywords] of rules) {
     if (keywords.some(k => lower.includes(k))) return cat;
   }
   return "default";
 }
 
-/** 检测具体商品 */
-function detectSubCategory(prompt: string): string {
+/** 推断视频类型 */
+function detectVideoStyle(prompt: string): string {
   const rules: [string, string[]][] = [
-    ["dress", ["dress", "skirt", "dress"]],
-    ["shirt", ["shirt", "t-shirt", "top", "blouse"]],
-    ["skincare", ["skincare", "cream", "serum", "essence", "oil"]],
-    ["lipstick", ["lipstick", "lip", "gloss", "lipstick"]],
-    ["snack", ["snack", "chip", "cookie", "biscuit", "candy"]],
-    ["drink", ["drink", "water", "juice", "soda", "coffee", "tea"]],
-    ["phone", ["phone", "iphone", "smartphone", "mobile"]],
-    ["earphone", ["earphone", "earbuds", "headphone", "airpods"]],
-    ["furniture", ["furniture", "sofa", "table", "chair", "bed", "desk"]],
+    ["unboxing", ["开箱", "拆箱", "unboxing", "开盒"]],
+    ["comparison", ["对比", "前后", "before", "after", "区别", "效果"]],
+    ["tutorial", ["教程", "怎么用", "使用", "how to", "步骤", "方法"]],
+    ["ugc", ["种草", "推荐", "分享", "测评", "review", "心得"]],
+    ["lifestyle", ["穿搭", "搭配", "日常", "场景", "lifestyle", "ootd"]],
+    ["viral", ["爆款", "混剪", "快剪", "viral", "热门"]],
   ];
   const lower = prompt.toLowerCase();
-  for (const [sub, keywords] of rules) {
-    if (keywords.some(k => lower.includes(k))) return sub;
+  for (const [style, keywords] of rules) {
+    if (keywords.some(k => lower.includes(k))) return style;
   }
-  return "";
+  return "showcase"; // 默认商品展示
 }
 
-/** 主函数：增强提示词 */
-export function enhancePrompt(userPrompt: string): string {
-  // 如果用户已经写了很长的提示词（>100字符），认为够详细了，只加前缀
-  if (userPrompt.length > 100) {
-    return `${ECOM_BASE}: ${userPrompt}`;
+export function enhancePrompt(userInput: string): string {
+  const trimmed = userInput.trim();
+
+  // 已经写得很详细了（>150字英文或>80字中文），保留原样只加 TikTok 后缀
+  if (trimmed.length > 150 || (trimmed.length > 80 && /[一-龥]/.test(trimmed))) {
+    return `Create a TikTok e-commerce video: ${trimmed}. ${TIKTOK_SUFFIX}`;
   }
 
-  const category = detectCategory(userPrompt);
-  const subCategory = detectSubCategory(userPrompt);
+  const category = detectCategory(trimmed);
+  const style = detectVideoStyle(trimmed);
+  const categoryBoost = CATEGORY_BOOSTS[category] || CATEGORY_BOOSTS.default;
 
-  // 匹配具体场景模板
-  let scenePrompt: string;
-  if (subCategory && SCENE_TEMPLATES[subCategory]) {
-    scenePrompt = SCENE_TEMPLATES[subCategory];
-  } else if (SCENE_TEMPLATES[category]) {
-    scenePrompt = SCENE_TEMPLATES[category];
-  } else {
-    scenePrompt = SCENE_TEMPLATES.default;
-  }
+  // 组合模板
+  let template = VIDEO_STYLES[style] || VIDEO_STYLES.showcase;
+  template = template.replace("{product}", trimmed);
 
-  return `${ECOM_BASE}: ${userPrompt}. ${scenePrompt}`;
+  return `${template}. ${categoryBoost}. ${TIKTOK_SUFFIX}`;
 }
