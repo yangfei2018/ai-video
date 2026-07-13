@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { videoQueue } from "@/lib/queue";
 import { getAvailableModels } from "@/lib/ai/gateway";
+import { enhancePrompt } from "@/lib/prompt-enhancer";
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,7 +11,10 @@ export async function POST(req: NextRequest) {
     if (!session?.user?.id) return NextResponse.json({ error: "请先登录" }, { status: 401 });
 
     const body = await req.json();
-    const { type, model, prompt, imageUrl, templateId, duration, aspectRatio } = body;
+    const { type, model, prompt: rawPrompt, imageUrl, templateId, duration, aspectRatio } = body;
+
+    // 电商提示词增强
+    const prompt = type === "text2video" && rawPrompt ? enhancePrompt(rawPrompt) : rawPrompt;
 
     const models = getAvailableModels();
     const mc = models.find(m => m.id === model);
