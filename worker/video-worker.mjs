@@ -89,7 +89,6 @@ const worker = new Worker("video-generation", async (job) => {
     const task = await seedanceRequest("/contents/generations/tasks", {
       model: modelId, content, ratio: cfg.aspectRatio || "16:9", duration,
       resolution,
-      ...(cfg.prompt ? { negative_prompt: "low quality, blurry, distorted, watermark, text, logo, ugly, bad anatomy, deformed" } : {}),
     });
     await job.updateProgress(15);
     console.log(`[Worker] 任务已提交: ${task.id}`);
