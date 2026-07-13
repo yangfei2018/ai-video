@@ -5,7 +5,16 @@ import { jimengAdapter } from "./jimeng";
 import { tongyiAdapter } from "./tongyi";
 
 const adapters: Record<string, any> = {
-  seedance: seedanceAdapter,
+  // Seedance 系列（火山方舟已开通）
+  "seedance-2.0": seedanceAdapter,
+  "seedance-2.0-fast": seedanceAdapter,
+  "seedance-2.0-mini": seedanceAdapter,
+  "seedance-1.5-pro": seedanceAdapter,
+  "seedance-1.0-pro": seedanceAdapter,
+  "seedance-1.0-pro-fast": seedanceAdapter,
+  "seedance-1.0-lite-t2v": seedanceAdapter,
+  "seedance-1.0-lite-i2v": seedanceAdapter,
+  // 待接入
   kling: klingAdapter,
   jimeng: jimengAdapter,
   tongyi: tongyiAdapter,
@@ -29,37 +38,11 @@ export async function queryTaskStatus(model: string, externalTaskId: string): Pr
 
 export function getAvailableModels(): AIModelInfo[] {
   return [
-    {
-      id: "seedance",
-      name: "Seedance 2.0",
-      provider: "字节跳动",
-      types: ["text2video", "image2video"],
-      creditsPerTask: 10,
-      description: "旗舰级视频生成，画质最佳",
-    },
-    {
-      id: "kling",
-      name: "可灵",
-      provider: "快手",
-      types: ["text2video", "image2video"],
-      creditsPerTask: 8,
-      description: "视频生成效果领先，支持长视频",
-    },
-    {
-      id: "jimeng",
-      name: "即梦",
-      provider: "字节跳动",
-      types: ["text2image", "image2image", "text2video"],
-      creditsPerTask: 5,
-      description: "字节生态，图像视频全覆盖",
-    },
-    {
-      id: "tongyi",
-      name: "通义万相",
-      provider: "阿里云",
-      types: ["text2image", "image2video"],
-      creditsPerTask: 3,
-      description: "性价比之选，适合批量生成",
-    },
+    { id: "seedance-2.0", name: "Seedance 2.0", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: 15, description: "最新旗舰，多模态音视频" },
+    { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: 12, description: "2.0 加速版，快至30秒" },
+    { id: "seedance-2.0-mini", name: "Seedance 2.0 Mini", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: 8, description: "2.0 轻量版，极致性价比" },
+    { id: "seedance-1.5-pro", name: "Seedance 1.5 Pro", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: 10, description: "稳定版，支持有声视频" },
+    { id: "seedance-1.0-pro", name: "Seedance 1.0 Pro", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: 6, description: "经典旗舰，画质优秀" },
+    { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: 4, description: "快速生成，性价比高" },
   ];
 }

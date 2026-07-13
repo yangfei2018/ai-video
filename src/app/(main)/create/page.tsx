@@ -9,10 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 
 const models = [
-  { id: "seedance", name: "Seedance 2.0", icon: "🎬", desc: "顶级视觉质量，电影级画面", credits: 10 },
-  { id: "kling", name: "可灵", icon: "🎥", desc: "高质量视频生成，支持长视频", credits: 8 },
-  { id: "jimeng", name: "即梦", icon: "✨", desc: "图像视频全覆盖，字节生态", credits: 5 },
-  { id: "tongyi", name: "通义万相", icon: "🌊", desc: "极致性价比，适合批量生成", credits: 3 },
+  { id: "seedance-2.0", name: "Seedance 2.0", icon: "🎬", desc: "最新旗舰，多模态音视频", credits: 15 },
+  { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", icon: "⚡", desc: "加速版，快至30秒出片", credits: 12 },
+  { id: "seedance-1.5-pro", name: "Seedance 1.5 Pro", icon: "🎵", desc: "支持有声视频生成", credits: 10 },
+  { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", icon: "🚀", desc: "快速生成，性价比高", credits: 4 },
 ];
 
 const videoModes = [
