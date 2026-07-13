@@ -46,7 +46,7 @@ export default function CreatePage() {
   const [videoMode, setVideoMode] = useState("standard");
   const [duration, setDuration] = useState("5");
   const [aspectRatio, setAspectRatio] = useState("16:9");
-  const [resolution, setResolution] = useState("1080P");
+  const [resolution, setResolution] = useState("4K");
   const [generating, setGenerating] = useState(false);
   const [taskStatus, setTaskStatus] = useState<any>(null);
   const [charCount, setCharCount] = useState(0);
@@ -166,7 +166,7 @@ export default function CreatePage() {
             <div className="flex items-center gap-3 p-3 rounded-xl bg-card border border-white/5 hover:border-white/10 transition-colors">
               {[{ icon: Clock, value: duration, set: setDuration, items: ["3","5","10","15"], unit: "s" },
                 { icon: Grid3X3, value: aspectRatio, set: setAspectRatio, items: ["16:9","9:16","1:1","4:3"], unit: "" },
-                { icon: Monitor, value: resolution, set: setResolution, items: ["480P","720P","1080P","2K"], unit: "" },
+                { icon: Monitor, value: resolution, set: setResolution, items: ["4K","2K","1080P","720P"], unit: "" },
               ].map((item, i) => (
                 <div key={i} className="flex items-center gap-2 flex-1">
                   <item.icon className="h-4 w-4 text-white/40 shrink-0" />

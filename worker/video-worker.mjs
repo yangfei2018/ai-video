@@ -72,8 +72,13 @@ const worker = new Worker("video-generation", async (job) => {
   try {
     // 提交任务
     console.log(`[Worker] 提交任务: model=${modelId} cfg.model=${cfg.model} duration=${duration}`);
+    // Seedance 2.0 传4K，1.x 传1080P
+    const isSeedance2 = cfg.model?.startsWith("seedance-2");
+    const resolution = cfg.resolution || (isSeedance2 ? "4K" : "1080P");
     const task = await seedanceRequest("/contents/generations/tasks", {
-      model: modelId, content, ratio: cfg.aspectRatio || "16:9", duration, resolution: cfg.resolution || "720P",
+      model: modelId, content, ratio: cfg.aspectRatio || "16:9", duration,
+      resolution,
+      ...(cfg.prompt ? { negative_prompt: "low quality, blurry, distorted, watermark, text, logo, ugly, bad anatomy, deformed" } : {}),
     });
     await job.updateProgress(15);
     console.log(`[Worker] 任务已提交: ${task.id}`);
