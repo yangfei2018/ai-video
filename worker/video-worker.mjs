@@ -43,7 +43,7 @@ async function seedanceGet(endpoint) {
 }
 
 const MODEL_MAP = {
-  "seedance-2.0": "doubao-seedance-2-0-260128",
+  "seedance-2.0": "doubao-seedance-2.0",
   "seedance-2.0-fast": "doubao-seedance-2.0-fast",
   "seedance-2.0-mini": "doubao-seedance-2.0-mini",
   "seedance-1.5-pro": "doubao-seedance-1-5-pro-251215",
@@ -71,7 +71,8 @@ const worker = new Worker("video-generation", async (job) => {
 
   try {
     // 提交任务
-    console.log(`[Worker] 提交任务: model=${modelId} cfg.model=${cfg.model} duration=${duration}`);
+    console.log(`[Worker] 提交任务: model=${modelId} duration=${duration}s resolution=${resolution}`);
+    console.log(`[Worker] Prompt: ${(cfg.prompt || "(无)").slice(0, 300)}`);
     // Seedance 2.0 传4K，1.x 传1080P
     const isSeedance2 = cfg.model?.startsWith("seedance-2");
     const resolution = cfg.resolution || (isSeedance2 ? "4K" : "1080P");
