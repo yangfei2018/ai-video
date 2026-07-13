@@ -2,26 +2,31 @@
 module.exports = {
   apps: [
     {
-      // Next.js 应用
       name: "ai-video",
       script: "node_modules/next/dist/bin/next",
       args: "start",
       cwd: "/opt/ai-video",
       instances: 1,
       exec_mode: "fork",
-      env: {
-        NODE_ENV: "production",
-        PORT: 3000,
-      },
-      // 日志
+      env: { NODE_ENV: "production", PORT: 3000 },
       error_file: "/opt/ai-video/logs/error.log",
       out_file: "/opt/ai-video/logs/out.log",
       log_date_format: "YYYY-MM-DD HH:mm:ss Z",
       merge_logs: true,
-      // 自动重启
       max_memory_restart: "1G",
-      max_restarts: 10,
-      restart_delay: 5000,
+    },
+    {
+      name: "ai-video-worker",
+      script: "worker/video-worker.mjs",
+      cwd: "/opt/ai-video",
+      instances: 1,
+      exec_mode: "fork",
+      env: { NODE_ENV: "production" },
+      error_file: "/opt/ai-video/logs/worker-error.log",
+      out_file: "/opt/ai-video/logs/worker-out.log",
+      log_date_format: "YYYY-MM-DD HH:mm:ss Z",
+      merge_logs: true,
+      max_memory_restart: "2G",
     },
   ],
 };
