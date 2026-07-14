@@ -103,14 +103,14 @@ export default function CreatePage() {
       .catch(() => toast.error("模板加载失败"));
   }, []);
 
-  // 增强等待时推进步骤动画（约 12 秒走完前三步，最后一步等接口）
+  // 增强等待时推进步骤动画（约 25 秒走完前三步，最后一步等接口）
   useEffect(() => {
     if (!enhancing) return;
     setEnhanceStep(0);
     const timers = [
-      setTimeout(() => setEnhanceStep(1), 1500),
-      setTimeout(() => setEnhanceStep(2), 4000),
-      setTimeout(() => setEnhanceStep(3), 8000),
+      setTimeout(() => setEnhanceStep(1), 3000),
+      setTimeout(() => setEnhanceStep(2), 8000),
+      setTimeout(() => setEnhanceStep(3), 16000),
     ];
     return () => timers.forEach(clearTimeout);
   }, [enhancing]);
@@ -333,7 +333,7 @@ export default function CreatePage() {
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h2 className="text-lg font-semibold text-emerald-400">正在设计提示词</h2>
-                <p className="text-xs text-white/45 mt-1">预计 15 秒内完成</p>
+                <p className="text-xs text-white/45 mt-1">预计 30–60 秒完成</p>
               </div>
               <button
                 onClick={() => {

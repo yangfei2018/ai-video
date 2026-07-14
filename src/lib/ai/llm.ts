@@ -15,7 +15,7 @@ export interface ChatOptions {
   model?: string;
   temperature?: number;
   maxTokens?: number;
-  /** 单次请求超时（毫秒），默认 60s */
+  /** 单次请求超时（毫秒），默认 120s */
   timeoutMs?: number;
   /** 失败重试次数（不含首次），默认 1 */
   retries?: number;
@@ -34,7 +34,7 @@ export async function chatComplete(messages: ChatMessage[], options: ChatOptions
   const key = apiKey();
   if (!key) throw new Error("未配置 ARK_API_KEY / SEEDANCE_API_KEY");
 
-  const { model = DEFAULT_LLM_MODEL, temperature = 0.7, maxTokens = 1024, timeoutMs = 60000, retries = 1 } = options;
+  const { model = DEFAULT_LLM_MODEL, temperature = 0.7, maxTokens = 1024, timeoutMs = 120000, retries = 1 } = options;
 
   let lastError: Error = new Error("LLM 调用失败");
   for (let attempt = 0; attempt <= retries; attempt++) {

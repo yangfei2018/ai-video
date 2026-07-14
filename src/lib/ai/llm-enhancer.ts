@@ -134,7 +134,7 @@ export async function enhancePromptSmart(
           { role: "system", content: buildSystemPrompt(options, duration, aspectRatio) },
           { role: "user", content: buildUserMessage(trimmed, options) },
         ],
-        { temperature: 0.7, maxTokens: 2400, timeoutMs: 60000, retries: 1 }
+        { temperature: 0.7, maxTokens: 2400, timeoutMs: 120000, retries: 1 }
       );
       const { en, zh } = parseBilingualOutput(text);
       if (en.length >= 50 && en.length <= 4000) {

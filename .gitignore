@@ -8,3 +8,4 @@ dist/
 public/uploads/
 public/videos/
 docs/eval/outputs/
+logs/
