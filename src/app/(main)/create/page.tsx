@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
-  Upload, Image as ImageIcon, Type, Play, Loader2, XCircle, Clock,
+  Upload, Image, Type, Play, Loader2, XCircle, Clock, Monitor,
   Wand2, Dices, Film, History, Sparkles, X, Check, ChevronDown, ChevronUp,
-  LayoutDashboard, Library, Zap, RectangleVertical, RectangleHorizontal, Square,
+  RectangleVertical, RectangleHorizontal, Square,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,34 +13,30 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-const ACCENT = "text-[#c8f531]";
-const ACCENT_BG = "bg-[#c8f531]";
-const ACCENT_SOFT = "bg-[#c8f531]/15 text-[#c8f531]";
-
 const models = [
-  { id: "seedance-2.0", name: "Seedance 2.0", credits: 15, desc: "旗舰多模态音视频" },
-  { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", credits: 12, desc: "加速版" },
-  { id: "seedance-2.0-mini", name: "Seedance 2.0 Mini", credits: 8, desc: "性价比" },
+  { id: "seedance-2.0", name: "Seedance 2.0", credits: 15, desc: "最新旗舰 · 多模态音视频 · 推荐" },
+  { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", credits: 12, desc: "加速版 · 快至30秒" },
+  { id: "seedance-2.0-mini", name: "Seedance 2.0 Mini", credits: 8, desc: "轻量版 · 极致性价比" },
   { id: "seedance-1.0-pro", name: "Seedance 1.0 Pro", credits: 6, desc: "经典旗舰" },
-  { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", credits: 4, desc: "快速" },
+  { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", credits: 4, desc: "快速生成" },
+  { id: "seedance-1.0-lite-t2v", name: "Seedance 1.0 Lite (文生视频)", credits: 2, desc: "轻量文生" },
+  { id: "seedance-1.0-lite-i2v", name: "Seedance 1.0 Lite (图生视频)", credits: 2, desc: "轻量图生" },
 ];
 
-const durations = ["5", "10", "15"];
-const resolutions = ["480P", "720P", "1080P", "4K"];
-const ratios = [
-  { id: "9:16", label: "9:16", icon: RectangleVertical },
-  { id: "16:9", label: "16:9", icon: RectangleHorizontal },
-  { id: "1:1", label: "1:1", icon: Square },
-  { id: "4:3", label: "4:3", icon: RectangleHorizontal },
+const videoModes = [
+  { id: "standard", label: "标准模式", desc: "速度与质量均衡" },
+  { id: "pro", label: "专业模式", desc: "最高画质输出", badge: "PRO" },
+  { id: "fast", label: "极速模式", desc: "快速预览出片" },
 ];
 
 const suggestions = [
-  { label: "夏季连衣裙", prompt: "夏季碎花连衣裙，轻薄透气雪纺面料，收腰显瘦，适合海边度假" },
-  { label: "精华液", prompt: "玻尿酸补水精华液，质地清爽易吸收，敏感肌可用，7天见效" },
-  { label: "蓝牙耳机", prompt: "主动降噪蓝牙耳机，40小时长续航，金属机身质感，运动防汗" },
+  { label: "夏季连衣裙", prompt: "夏季碎花连衣裙，轻薄透气雪纺面料，收腰显瘦，适合海边度假", icon: "👗" },
+  { label: "精华液", prompt: "玻尿酸补水精华液，质地清爽易吸收，敏感肌可用，7天见效", icon: "✨" },
+  { label: "蓝牙耳机", prompt: "主动降噪蓝牙耳机，40小时长续航，金属机身质感，运动防汗", icon: "🎧" },
+  { label: "手工曲奇", prompt: "黄油手工曲奇礼盒，酥脆浓香，进口原料，节日送礼首选", icon: "🍪" },
+  { label: "轻奢项链", prompt: "S925纯银锁骨链，锆石镶嵌，精致小众设计，日常通勤百搭", icon: "💎" },
 ];
 
-/** 实测 LLM 常需 1–3 分钟；步骤时间拉长，避免用户以为 15 秒能完成 */
 const ENHANCE_STEPS = [
   { label: "理解你的需求", atMs: 0 },
   { label: "解析商品信息、提炼卖点", atMs: 25_000 },
@@ -61,42 +56,41 @@ interface TemplateInfo {
   scriptSkeleton?: string;
 }
 
-interface HistoryItem {
-  id: string;
-  type: string;
-  modelId: string | null;
-  status: string;
-  progress: number;
-  outputVideoUrl: string | null;
-  inputConfig: { prompt?: string; duration?: number; resolution?: string; aspectRatio?: string };
-  createdAt: string;
-  errorMessage?: string | null;
-}
+const btnHover = "transition-all duration-200 active:scale-[0.97]";
+const cardHover = "transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98]";
 
+/** 分段选择器：借鉴 wocreate 的 pill 样式，嵌入原有双栏布局 */
 function Segmented({
   options,
   value,
   onChange,
+  renderLabel,
 }: {
   options: string[];
   value: string;
   onChange: (v: string) => void;
+  renderLabel?: (v: string) => string;
 }) {
   return (
-    <div className="inline-flex rounded-lg bg-white/5 p-0.5 gap-0.5">
-      {options.map((opt) => (
-        <button
-          key={opt}
-          type="button"
-          onClick={() => onChange(opt)}
-          className={cn(
-            "px-3 py-1.5 text-xs rounded-md transition-colors",
-            value === opt ? cn(ACCENT_BG, "text-black font-semibold") : "text-white/55 hover:text-white hover:bg-white/5"
-          )}
-        >
-          {opt}
-        </button>
-      ))}
+    <div className="inline-flex flex-wrap gap-1 rounded-xl bg-secondary/80 p-1">
+      {options.map((opt) => {
+        const active = value === opt;
+        return (
+          <button
+            key={opt}
+            type="button"
+            onClick={() => onChange(opt)}
+            className={cn(
+              "px-3 py-1.5 text-xs font-medium rounded-lg transition-all",
+              active
+                ? "bg-card text-white shadow-sm ring-1 ring-primary/30"
+                : "text-white/45 hover:text-white/80 hover:bg-white/5"
+            )}
+          >
+            {renderLabel ? renderLabel(opt) : opt}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -106,11 +100,13 @@ export default function CreatePage() {
   const [prompt, setPrompt] = useState("");
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [selectedModel, setSelectedModel] = useState("seedance-2.0");
+  const [videoMode, setVideoMode] = useState("standard");
   const [duration, setDuration] = useState("10");
   const [aspectRatio, setAspectRatio] = useState("9:16");
-  const [resolution, setResolution] = useState("720P");
+  const [resolution, setResolution] = useState("1080P");
   const [generating, setGenerating] = useState(false);
   const [taskStatus, setTaskStatus] = useState<any>(null);
+  const [charCount, setCharCount] = useState(0);
 
   const [enhancing, setEnhancing] = useState(false);
   const [enhanceStep, setEnhanceStep] = useState(0);
@@ -122,30 +118,10 @@ export default function CreatePage() {
   const [enhanceSource, setEnhanceSource] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [enhanceAbort, setEnhanceAbort] = useState<AbortController | null>(null);
-
   const [template, setTemplate] = useState<TemplateInfo | null>(null);
-  const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [historyLoading, setHistoryLoading] = useState(true);
 
-  const m = models.find((x) => x.id === selectedModel);
   const hasScript = chineseScript !== null || englishScript !== null;
-
-  const loadHistory = useCallback(async () => {
-    try {
-      const res = await fetch("/api/ai/tasks?pageSize=8");
-      if (!res.ok) return;
-      const data = await res.json();
-      setHistory(data.data || []);
-    } catch {
-      /* ignore */
-    } finally {
-      setHistoryLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
+  const m = models.find((x) => x.id === selectedModel);
 
   useEffect(() => {
     const templateId = new URLSearchParams(window.location.search).get("template");
@@ -157,13 +133,15 @@ export default function CreatePage() {
         setTemplate({ id: data.id, title: data.title, scriptSkeleton: cfg.scriptSkeleton });
         if (cfg.duration) setDuration(String(cfg.duration));
         if (cfg.aspectRatio) setAspectRatio(cfg.aspectRatio);
-        if (data.description) setPrompt(data.description);
+        if (data.description) {
+          setPrompt(data.description);
+          setCharCount(data.description.length);
+        }
         toast.success(`已应用模板「${data.title}」`);
       })
       .catch(() => toast.error("模板加载失败"));
   }, []);
 
-  // 增强中：缓慢推步骤 + 显示已用时
   useEffect(() => {
     if (!enhancing) return;
     setEnhanceStep(0);
@@ -209,8 +187,16 @@ export default function CreatePage() {
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    if (!files.length) return;
     e.target.value = "";
     files.forEach((f) => uploadImage(f));
+  };
+
+  const removeImage = (index: number) => {
+    setImages((prev) => {
+      URL.revokeObjectURL(prev[index]?.preview);
+      return prev.filter((_, i) => i !== index);
+    });
   };
 
   const handleEnhance = async () => {
@@ -246,7 +232,11 @@ export default function CreatePage() {
       setZhDirty(false);
       setEnhanceSource(data.source);
       setEnhanceStep(ENHANCE_STEPS.length - 1);
-      toast.success(data.source === "llm" ? "分镜已就绪，可改中文后生成" : `已降级模板脚本：${data.fallbackReason || ""}`);
+      if (data.source === "llm") {
+        toast.success("分镜已就绪，可改中文稿后再生成");
+      } else {
+        toast.warning(`已降级模板脚本：${data.fallbackReason || "未知原因"}`);
+      }
     } catch (e: any) {
       if (e?.name !== "AbortError") toast.error("网络错误");
     } finally {
@@ -286,47 +276,22 @@ export default function CreatePage() {
     }
   };
 
-  const pollTaskStatus = async (taskId: string) => {
-    for (let i = 0; i < 180; i++) {
-      await new Promise((r) => setTimeout(r, 3000));
-      try {
-        const res = await fetch("/api/ai/task/" + taskId);
-        const data = await res.json();
-        setTaskStatus(data);
-        if (data.status === "completed") {
-          setGenerating(false);
-          toast.success("生成完成");
-          loadHistory();
-          return;
-        }
-        if (data.status === "failed") {
-          setGenerating(false);
-          toast.error(data.error || "生成失败");
-          loadHistory();
-          return;
-        }
-      } catch {}
-    }
-    setGenerating(false);
-    toast.error("生成超时");
-  };
-
   const handleGenerate = async () => {
     if (mode === "text2video" && !prompt.trim() && !englishScript?.trim()) {
       toast.error("请输入视频描述");
       return;
     }
     if (mode === "image2video") {
-      if (images.length === 0) {
+      if (!images.length) {
         toast.error("请上传素材图片");
         return;
       }
       if (images.some((img) => img.uploading)) {
-        toast.error("图片上传中");
+        toast.error("图片上传中，请稍候");
         return;
       }
       if (!images[0].url) {
-        toast.error("图片上传失败");
+        toast.error("图片上传失败，请重新上传");
         return;
       }
     }
@@ -350,7 +315,7 @@ export default function CreatePage() {
           duration: parseInt(duration),
           aspectRatio,
           resolution,
-          videoMode: "standard",
+          videoMode,
           templateId: template?.id || null,
           scriptSkeleton: template?.scriptSkeleton || undefined,
         }),
@@ -360,43 +325,62 @@ export default function CreatePage() {
         setGenerating(false);
         return;
       }
-      const { taskId } = await res.json();
-      loadHistory();
-      pollTaskStatus(taskId);
+      pollTaskStatus((await res.json()).taskId);
     } catch {
       toast.error("网络错误");
       setGenerating(false);
     }
   };
 
-  const progressPct = enhancing
-    ? Math.min(94, 6 + (enhanceElapsed / 180_000) * 88)
-    : 0;
+  const pollTaskStatus = async (taskId: string) => {
+    for (let i = 0; i < 120; i++) {
+      await new Promise((r) => setTimeout(r, 3000));
+      try {
+        const res = await fetch("/api/ai/task/" + taskId);
+        const data = await res.json();
+        setTaskStatus(data);
+        if (data.status === "completed") {
+          setGenerating(false);
+          toast.success("生成完成");
+          return;
+        }
+        if (data.status === "failed") {
+          setGenerating(false);
+          toast.error(data.error || "生成失败");
+          return;
+        }
+      } catch {}
+    }
+    setGenerating(false);
+    toast.error("生成超时");
+  };
 
+  const progressPct = enhancing ? Math.min(94, 6 + (enhanceElapsed / 180_000) * 88) : 0;
   const elapsedLabel = (() => {
     const s = Math.floor(enhanceElapsed / 1000);
     const m = Math.floor(s / 60);
-    const r = s % 60;
-    return m > 0 ? `${m}分${r}秒` : `${r}秒`;
+    return m > 0 ? `${m}分${s % 60}秒` : `${s}秒`;
   })();
 
-  const navItems = [
-    { href: "/create", label: "视频创作", icon: Film, active: true },
-    { href: "/templates", label: "模板市场", icon: Library },
-    { href: "/dashboard", label: "工作台", icon: LayoutDashboard },
-    { href: "/dashboard/generations", label: "我的成片", icon: History },
+  const ratioOptions = [
+    { id: "9:16", icon: RectangleVertical },
+    { id: "16:9", icon: RectangleHorizontal },
+    { id: "1:1", icon: Square },
+    { id: "4:3", icon: RectangleHorizontal },
   ];
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[#0c0c0e] text-white -mt-0">
-      {/* 设计分镜蒙层：按 1–3 分钟预期 */}
+    <div className="min-h-screen bg-background">
+      {/* 设计分镜蒙层：保留 1–3 分钟预期，配色回归站点紫系 */}
       {enhancing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#16171b] shadow-2xl p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm px-4">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-card shadow-2xl p-6">
             <div className="flex items-start justify-between mb-3">
               <div>
-                <h2 className={cn("text-lg font-semibold", ACCENT)}>正在设计提示词</h2>
-                <p className="text-xs text-white/45 mt-1">
+                <h2 className="text-lg font-semibold bg-gradient-to-r from-[#6366f1] to-[#a855f7] bg-clip-text text-transparent">
+                  正在设计提示词
+                </h2>
+                <p className="text-xs text-muted-foreground mt-1">
                   预计 1–3 分钟 · 已用时 {elapsedLabel}
                 </p>
               </div>
@@ -406,14 +390,14 @@ export default function CreatePage() {
                   setEnhancing(false);
                   setEnhanceAbort(null);
                 }}
-                className="text-xs text-white/40 hover:text-white px-2 py-1 rounded-md hover:bg-white/5"
+                className="text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-md hover:bg-white/5"
               >
                 停止
               </button>
             </div>
-            <div className="h-1.5 rounded-full bg-white/10 overflow-hidden mb-5">
+            <div className="h-1.5 rounded-full bg-secondary overflow-hidden mb-5">
               <div
-                className={cn("h-full rounded-full transition-all duration-1000 ease-out", ACCENT_BG)}
+                className="h-full rounded-full bg-gradient-to-r from-[#6366f1] to-[#a855f7] transition-all duration-1000"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -426,401 +410,414 @@ export default function CreatePage() {
                     <span
                       className={cn(
                         "flex h-5 w-5 items-center justify-center rounded-full border text-[10px]",
-                        done || active ? "border-[#c8f531] text-[#c8f531]" : "border-white/15 text-white/25",
-                        done && "bg-[#c8f531]/20"
+                        done || active ? "border-primary text-primary bg-primary/10" : "border-white/15 text-white/25"
                       )}
                     >
                       {done ? <Check className="h-3 w-3" /> : active ? <Loader2 className="h-3 w-3 animate-spin" /> : i + 1}
                     </span>
-                    <span className={done || active ? "text-white/85" : "text-white/35"}>{item.label}</span>
+                    <span className={done || active ? "text-foreground" : "text-muted-foreground"}>{item.label}</span>
                   </li>
                 );
               })}
             </ul>
-            <p className="text-[11px] text-white/35 leading-relaxed">
-              AI 导演需要调用大模型写完整分镜，高峰期可能接近 3 分钟，请耐心等待，完成后会自动关闭。
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              AI 导演需调用大模型编写完整分镜，高峰期可能接近 3 分钟，完成后会自动关闭。
             </p>
           </div>
         </div>
       )}
 
-      <div className="flex min-h-[calc(100vh-4rem)]">
-        {/* 左侧导航 */}
-        <aside className="hidden lg:flex w-[200px] shrink-0 flex-col border-r border-white/[0.06] bg-[#0a0a0c] px-3 py-5">
-          <div className="px-2 mb-6 flex items-center gap-2">
-            <div className={cn("h-7 w-7 rounded-md flex items-center justify-center", ACCENT_BG)}>
-              <Zap className="h-4 w-4 text-black" />
-            </div>
-            <span className="font-semibold text-sm tracking-wide">创作台</span>
+      <div className="mx-auto max-w-[1400px] px-6 py-8">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-2xl font-bold mb-1">AI 视频创作</h1>
+            <p className="text-sm text-muted-foreground">输入卖点 → AI 写分镜 → 一键成片</p>
           </div>
-          <nav className="space-y-1 flex-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition-colors",
-                    item.active ? cn(ACCENT_SOFT, "font-medium") : "text-white/50 hover:text-white hover:bg-white/5"
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-          <Link href="/pricing" className="mt-auto mx-1 rounded-xl border border-white/8 bg-white/[0.03] p-3 text-xs text-white/50 hover:border-white/15">
-            积分不足？<span className={ACCENT}>去充值</span>
-          </Link>
-        </aside>
+          <Button variant="outline" size="sm" className={`gap-1.5 border-white/10 ${btnHover}`} asChild>
+            <a href="/dashboard/generations">
+              <History className="h-3.5 w-3.5" />
+              我的视频
+            </a>
+          </Button>
+        </div>
 
-        {/* 中间创作区 */}
-        <section className="flex-1 min-w-0 flex flex-col">
-          <div className="flex-1 overflow-y-auto px-4 md:px-6 py-5">
-            <div className="mx-auto max-w-[640px] rounded-2xl border border-white/[0.08] bg-[#141518] overflow-hidden">
-              {/* 模型 */}
-              <div className="px-5 pt-5 pb-3 border-b border-white/[0.06]">
-                <Select value={selectedModel} onValueChange={(v) => v && setSelectedModel(v)}>
-                  <SelectTrigger className="h-14 border-white/8 bg-white/[0.03] rounded-xl">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {models.map((x) => (
-                      <SelectItem key={x.id} value={x.id}>
-                        <span className="flex items-center gap-3">
-                          <span className="font-medium">{x.name}</span>
-                          <span className="text-xs text-white/40">{x.desc}</span>
-                          <Badge className={cn("text-[10px] border-0 ml-auto", ACCENT_SOFT)}>{x.credits}积分</Badge>
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* 模式 */}
-              <div className="px-5 pt-4 flex gap-1">
-                {[
-                  { id: "text2video", label: "文生视频", icon: Type },
-                  { id: "image2video", label: "图生视频", icon: ImageIcon },
-                ].map((tab) => {
-                  const Icon = tab.icon;
-                  const active = mode === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => setMode(tab.id)}
-                      className={cn(
-                        "flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm transition-colors",
-                        active ? cn(ACCENT_SOFT, "font-medium") : "text-white/45 hover:text-white/80 hover:bg-white/5"
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 素材 / 描述 */}
-              <div className="px-5 py-4 space-y-4">
-                {mode === "image2video" && (
-                  <div>
-                    <p className="text-xs text-white/40 mb-2">上传素材</p>
-                    {images.length > 0 ? (
-                      <div className="flex gap-2 flex-wrap">
-                        {images.map((img, i) => (
-                          <div key={img.preview} className="relative">
-                            <img src={img.preview} alt="" className={cn("h-20 w-20 object-cover rounded-lg", img.uploading && "opacity-50")} />
-                            {img.uploading && (
-                              <div className="absolute inset-0 flex items-center justify-center">
-                                <Loader2 className="h-5 w-5 animate-spin" />
-                              </div>
-                            )}
-                            <button
-                              onClick={() => {
-                                URL.revokeObjectURL(img.preview);
-                                setImages((prev) => prev.filter((_, idx) => idx !== i));
-                              }}
-                              className="absolute -top-1.5 -right-1.5 rounded-full bg-red-500 p-0.5"
-                            >
-                              <XCircle className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                        <label className="flex h-20 w-20 items-center justify-center rounded-lg border border-dashed border-white/15 text-white/30 hover:border-white/30 cursor-pointer">
-                          <Upload className="h-5 w-5" />
-                          <input type="file" accept="image/*" multiple className="hidden" onChange={handleImageChange} />
-                        </label>
-                      </div>
-                    ) : (
-                      <label className="flex flex-col items-center justify-center gap-2 h-28 rounded-xl border border-dashed border-white/15 text-white/40 hover:border-[#c8f531]/40 hover:text-white/70 cursor-pointer transition-colors">
-                        <Upload className="h-6 w-6" />
-                        <span className="text-xs">点击上传商品图</span>
-                        <input type="file" accept="image/*" multiple className="hidden" onChange={handleImageChange} />
-                      </label>
-                    )}
-                  </div>
-                )}
-
-                <div>
-                  <Textarea
-                    placeholder="描述商品和卖点，例如：夏季碎花连衣裙，轻薄透气，收腰显瘦…"
-                    value={prompt}
-                    onChange={(e) => {
-                      setPrompt(e.target.value);
-                      if (hasScript) clearScripts();
-                    }}
-                    rows={3}
-                    className="border border-white/8 bg-white/[0.03] rounded-xl resize-none text-sm placeholder:text-white/25 focus-visible:ring-[#c8f531]/30 min-h-[88px]"
-                  />
-                  <div className="flex items-center gap-2 mt-2">
-                    <button
-                      onClick={handleEnhance}
-                      disabled={enhancing || generating || syncing}
-                      className={cn(
-                        "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
-                        ACCENT_SOFT,
-                        "hover:bg-[#c8f531]/25 disabled:opacity-50"
-                      )}
-                    >
-                      {enhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
-                      AI 设计分镜
-                    </button>
-                    <button
-                      onClick={() => {
-                        const s = suggestions[Math.floor(Math.random() * suggestions.length)];
-                        setPrompt(s.prompt);
-                        clearScripts();
-                      }}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/5"
-                    >
-                      <Dices className="h-3 w-3" />
-                      灵感
-                    </button>
-                    <div className="flex gap-1.5 ml-auto">
-                      {suggestions.map((s) => (
-                        <button
-                          key={s.label}
-                          onClick={() => {
-                            setPrompt(s.prompt);
-                            clearScripts();
-                          }}
-                          className="hidden sm:inline text-[10px] px-2 py-1 rounded-md bg-white/5 text-white/45 hover:text-white/80"
-                        >
-                          {s.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {template && (
-                  <div className="flex items-center gap-2 text-xs text-white/50 px-3 py-2 rounded-lg bg-white/[0.03] border border-white/8">
-                    <Sparkles className={cn("h-3.5 w-3.5", ACCENT)} />
-                    模板：{template.title}
-                    <button onClick={() => setTemplate(null)} className="ml-auto hover:text-white">
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
-
-                {/* 中文分镜 */}
-                {hasScript && (
-                  <div className="rounded-xl border border-[#c8f531]/25 bg-[#c8f531]/5 overflow-hidden">
-                    <div className="flex items-center gap-2 px-3 py-2 border-b border-white/5">
-                      <Sparkles className={cn("h-3.5 w-3.5", ACCENT)} />
-                      <span className="text-xs font-medium">分镜脚本（中文可编辑）</span>
-                      <Badge className={cn("text-[10px] border-0", ACCENT_SOFT)}>
-                        {enhanceSource === "llm" ? "AI 导演" : "模板"}
-                      </Badge>
-                      {zhDirty && <Badge className="text-[10px] border-0 bg-amber-500/20 text-amber-300">已改 · 生成前同步</Badge>}
-                      <button onClick={clearScripts} className="ml-auto text-white/35 hover:text-white">
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <div className="p-3">
-                      <Textarea
-                        value={chineseScript || ""}
-                        onChange={(e) => {
-                          setChineseScript(e.target.value);
-                          setZhDirty(true);
-                        }}
-                        rows={8}
-                        className="border-0 bg-transparent resize-y p-0 text-sm leading-relaxed focus-visible:ring-0 min-h-[140px]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowEnglish((v) => !v)}
-                        className="mt-2 flex items-center gap-1 text-[11px] text-white/40 hover:text-white/70"
-                      >
-                        {showEnglish ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                        {showEnglish ? "收起英文投稿稿" : "查看英文投稿稿"}
-                      </button>
-                      {showEnglish && (
-                        <pre className="mt-2 max-h-36 overflow-auto rounded-lg bg-black/30 p-2.5 text-[11px] text-white/45 whitespace-pre-wrap">
-                          {englishScript}
-                        </pre>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* 参数：分段控件 */}
-                <div className="space-y-3 pt-1">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-white/40 shrink-0">时长</span>
-                    <Segmented options={durations.map((d) => `${d}s`)} value={`${duration}s`} onChange={(v) => setDuration(v.replace("s", ""))} />
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-white/40 shrink-0">分辨率</span>
-                    <Segmented options={resolutions} value={resolution} onChange={setResolution} />
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-white/40 shrink-0">比例</span>
-                    <div className="inline-flex rounded-lg bg-white/5 p-0.5 gap-0.5">
-                      {ratios.map((r) => {
-                        const Icon = r.icon;
-                        const active = aspectRatio === r.id;
-                        return (
-                          <button
-                            key={r.id}
-                            type="button"
-                            onClick={() => setAspectRatio(r.id)}
-                            title={r.label}
-                            className={cn(
-                              "flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] transition-colors",
-                              active ? cn(ACCENT_BG, "text-black font-semibold") : "text-white/50 hover:text-white"
-                            )}
-                          >
-                            <Icon className="h-3.5 w-3.5" />
-                            {r.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 底部生成条 */}
-              <div className="sticky bottom-0 flex items-center justify-between gap-3 px-5 py-4 border-t border-white/[0.06] bg-[#141518]/95 backdrop-blur">
-                <div className="text-xs text-white/45 flex items-center gap-2">
-                  <Clock className="h-3.5 w-3.5" />
-                  {duration}s · {resolution} · {aspectRatio}
-                  {hasScript && !zhDirty && <span className={ACCENT}>· 已就绪</span>}
-                  {zhDirty && <span className="text-amber-300">· 待同步英文</span>}
-                </div>
-                <Button
-                  onClick={handleGenerate}
-                  disabled={generating || enhancing || syncing}
-                  className={cn(
-                    "h-11 px-6 gap-2 font-semibold text-black shadow-lg shadow-[#c8f531]/20 hover:brightness-110",
-                    ACCENT_BG
-                  )}
-                >
-                  {syncing ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      同步英文…
-                    </>
-                  ) : generating ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      {taskStatus?.progress || 0}%
-                    </>
-                  ) : (
-                    <>
-                      <Zap className="h-4 w-4 fill-black" />
-                      生成
-                      <span className="opacity-70 text-xs">{m?.credits}</span>
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
+        {template && (
+          <div className="flex items-center gap-2 mb-4 px-4 py-2.5 rounded-xl bg-primary/10 border border-primary/20 text-sm">
+            <Sparkles className="h-4 w-4 text-primary shrink-0" />
+            <span>
+              已应用模板：<span className="font-medium">{template.title}</span>
+            </span>
+            <button onClick={() => setTemplate(null)} className="ml-auto text-muted-foreground hover:text-foreground">
+              <X className="h-4 w-4" />
+            </button>
           </div>
-        </section>
+        )}
 
-        {/* 右侧历史流 */}
-        <aside className="hidden xl:flex w-[360px] shrink-0 flex-col border-l border-white/[0.06] bg-[#0a0a0c]">
-          <div className="flex items-center justify-between px-4 py-4 border-b border-white/[0.06]">
-            <span className="text-sm font-medium">生成记录</span>
-            <Link href="/dashboard/generations" className={cn("text-xs", ACCENT)}>
-              全部
-            </Link>
-          </div>
-          <div className="flex-1 overflow-y-auto p-3 space-y-3">
-            {historyLoading ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-white/30" />
-              </div>
-            ) : history.length === 0 ? (
-              <p className="text-center text-xs text-white/35 py-12">还没有成片，生成后会显示在这里</p>
-            ) : (
-              history.map((item) => {
-                const cfg = item.inputConfig || {};
-                const promptPreview = (cfg.prompt || "").slice(0, 80);
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          {/* 左侧配置 */}
+          <div className="lg:col-span-3 space-y-5">
+            {/* 文生 / 图生 */}
+            <div className="flex gap-0.5 p-1 rounded-xl bg-secondary w-fit">
+              {[
+                { id: "text2video", label: "文生视频", icon: Type },
+                { id: "image2video", label: "图生视频", icon: Image },
+              ].map((tab) => {
+                const Icon = tab.icon;
                 return (
-                  <div key={item.id} className="rounded-xl border border-white/[0.06] bg-[#141518] overflow-hidden">
-                    <div className="px-3 pt-3 pb-2">
-                      <div className="flex items-center gap-2 text-[10px] text-white/40 mb-1.5">
-                        <span>{item.modelId || "seedance"}</span>
-                        <span>·</span>
-                        <span>{item.type === "image2video" ? "图生" : "文生"}</span>
-                        <span>·</span>
-                        <span>
-                          {cfg.duration || "-"}s {cfg.resolution} {cfg.aspectRatio}
-                        </span>
-                        <Badge
-                          className={cn(
-                            "ml-auto text-[9px] border-0",
-                            item.status === "completed"
-                              ? "bg-emerald-500/20 text-emerald-400"
-                              : item.status === "failed"
-                                ? "bg-red-500/20 text-red-400"
-                                : ACCENT_SOFT
-                          )}
-                        >
-                          {item.status === "completed" ? "完成" : item.status === "failed" ? "失败" : `${item.progress || 0}%`}
-                        </Badge>
-                      </div>
-                      {promptPreview && <p className="text-[11px] text-white/55 line-clamp-2 leading-relaxed mb-2">{promptPreview}</p>}
-                    </div>
-                    <div className="aspect-[9/16] max-h-[280px] bg-black/40 relative mx-3 mb-3 rounded-lg overflow-hidden">
-                      {item.status === "completed" && item.outputVideoUrl ? (
-                        <video src={item.outputVideoUrl} controls className="w-full h-full object-cover" />
-                      ) : item.status === "failed" ? (
-                        <div className="absolute inset-0 flex items-center justify-center text-xs text-red-400/80 px-4 text-center">
-                          {item.errorMessage || "生成失败"}
-                        </div>
-                      ) : (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/40">
-                          <Loader2 className="h-6 w-6 animate-spin" />
-                          <span className="text-xs">{item.progress || 0}%</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  <button
+                    key={tab.id}
+                    onClick={() => setMode(tab.id)}
+                    className={cn(
+                      "flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium",
+                      btnHover,
+                      mode === tab.id ? "bg-card text-white shadow-sm" : "text-white/50 hover:text-white/80 hover:bg-white/5"
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {tab.label}
+                  </button>
                 );
-              })
-            )}
-          </div>
-        </aside>
-      </div>
+              })}
+            </div>
 
-      {/* 右侧预览（移动端：生成中浮层） */}
-      {generating && taskStatus?.status !== "completed" && (
-        <div className="xl:hidden fixed bottom-4 right-4 z-40 rounded-xl border border-white/10 bg-[#16171b] px-4 py-3 shadow-xl flex items-center gap-3">
-          <Loader2 className={cn("h-5 w-5 animate-spin", ACCENT)} />
-          <div className="text-xs">
-            <p className="font-medium">生成中</p>
-            <p className="text-white/45">{taskStatus?.progress || 0}%</p>
+            {/* 模型 */}
+            <div>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 block">AI 模型</label>
+              <Select value={selectedModel} onValueChange={(v) => v && setSelectedModel(v)}>
+                <SelectTrigger className="h-12 bg-card border-white/5 rounded-xl text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {models.map((x) => (
+                    <SelectItem key={x.id} value={x.id}>
+                      <span className="flex items-center gap-3">
+                        <span>{x.name}</span>
+                        <span className="text-xs text-muted-foreground">{x.desc}</span>
+                        <Badge className="text-[10px] px-1.5 py-0 bg-primary/20 text-primary border-0 ml-auto">{x.credits}积分</Badge>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* 视频模式 */}
+            <div>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 block">视频模式</label>
+              <div className="flex gap-2">
+                {videoModes.map((x) => (
+                  <button
+                    key={x.id}
+                    onClick={() => setVideoMode(x.id)}
+                    className={cn(
+                      "relative flex-1 p-3 rounded-xl border text-center",
+                      cardHover,
+                      videoMode === x.id
+                        ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20"
+                        : "border-white/5 hover:border-white/15 bg-card"
+                    )}
+                  >
+                    {x.badge && (
+                      <span className="absolute -top-1.5 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary text-primary-foreground">
+                        {x.badge}
+                      </span>
+                    )}
+                    <div className="text-sm font-medium">{x.label}</div>
+                    <div className="text-[11px] text-muted-foreground mt-0.5">{x.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 参数：分段控件（借鉴 wocreate，嵌入原布局） */}
+            <div className="rounded-xl border border-white/5 bg-card p-4 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5" />
+                  时长
+                </span>
+                <Segmented
+                  options={["3", "5", "10", "15"]}
+                  value={duration}
+                  onChange={setDuration}
+                  renderLabel={(v) => `${v}s`}
+                />
+              </div>
+              <div className="h-px bg-white/5" />
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+                  <Monitor className="h-3.5 w-3.5" />
+                  分辨率
+                </span>
+                <Segmented options={["480P", "720P", "1080P", "4K"]} value={resolution} onChange={setResolution} />
+              </div>
+              <div className="h-px bg-white/5" />
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <span className="text-xs text-muted-foreground">比例</span>
+                <div className="inline-flex flex-wrap gap-1 rounded-xl bg-secondary/80 p-1">
+                  {ratioOptions.map((r) => {
+                    const Icon = r.icon;
+                    const active = aspectRatio === r.id;
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => setAspectRatio(r.id)}
+                        className={cn(
+                          "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all",
+                          active ? "bg-card text-white shadow-sm ring-1 ring-primary/30" : "text-white/45 hover:text-white/80"
+                        )}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {r.id}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* 描述 / 上传 */}
+            <div className="bg-card border border-white/5 rounded-xl overflow-hidden">
+              {mode === "image2video" && (
+                <div className="p-4 border-b border-white/5">
+                  {images.length > 0 ? (
+                    <div className="flex gap-2 flex-wrap">
+                      {images.map((img, i) => (
+                        <div key={img.preview} className="relative">
+                          <img src={img.preview} alt="" className={cn("h-20 rounded-lg", img.uploading && "opacity-50")} />
+                          {img.uploading && (
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                            </div>
+                          )}
+                          <button
+                            onClick={() => removeImage(i)}
+                            className={`absolute -top-2 -right-2 p-0.5 rounded-full bg-destructive text-white ${btnHover}`}
+                          >
+                            <XCircle className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                      <label className={`flex items-center justify-center h-20 w-20 rounded-lg border-2 border-dashed border-white/10 text-white/30 hover:border-white/20 cursor-pointer ${btnHover}`}>
+                        <Upload className="h-5 w-5" />
+                        <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
+                      </label>
+                    </div>
+                  ) : (
+                    <label className={`flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground cursor-pointer ${btnHover}`}>
+                      <Upload className="h-4 w-4" />
+                      点击上传商品图（白底、主体居中效果最佳）
+                      <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
+                    </label>
+                  )}
+                </div>
+              )}
+              <div className="p-4">
+                <Textarea
+                  placeholder="描述商品和卖点，例如：夏季碎花连衣裙，轻薄透气，收腰显瘦…"
+                  value={prompt}
+                  onChange={(e) => {
+                    setPrompt(e.target.value);
+                    setCharCount(e.target.value.length);
+                    if (hasScript) clearScripts();
+                  }}
+                  rows={4}
+                  maxLength={2000}
+                  className="border-0 bg-transparent resize-none p-0 text-base placeholder:text-white/25 focus-visible:ring-0 min-h-[100px]"
+                />
+                <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
+                  <button
+                    onClick={handleEnhance}
+                    disabled={enhancing || generating || syncing}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium",
+                      btnHover,
+                      enhancing ? "bg-primary/20 text-primary" : "text-white/50 hover:text-white hover:bg-white/10"
+                    )}
+                  >
+                    {enhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
+                    {enhancing ? "设计中…" : "AI 设计分镜"}
+                  </button>
+                  <button
+                    onClick={() => {
+                      const s = suggestions[Math.floor(Math.random() * suggestions.length)];
+                      setPrompt(s.prompt);
+                      setCharCount(s.prompt.length);
+                      clearScripts();
+                    }}
+                    className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/10 ${btnHover}`}
+                  >
+                    <Dices className="h-3 w-3" />
+                    随机灵感
+                  </button>
+                  <span className="ml-auto text-xs text-white/25">{charCount}/2000</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 中文分镜 */}
+            {hasScript && (
+              <div className="rounded-xl border border-primary/25 bg-card overflow-hidden">
+                <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/5 bg-primary/5">
+                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                  <span className="text-xs font-medium">分镜脚本（中文可编辑）</span>
+                  <Badge className="text-[10px] px-1.5 py-0 bg-primary/20 text-primary border-0">
+                    {enhanceSource === "llm" ? "AI 导演" : "模板引擎"}
+                  </Badge>
+                  {zhDirty && <Badge className="text-[10px] border-0 bg-amber-500/20 text-amber-300">已修改 · 生成前同步英文</Badge>}
+                  <button onClick={clearScripts} className="ml-auto text-muted-foreground hover:text-foreground text-xs flex items-center gap-1">
+                    <X className="h-3.5 w-3.5" />
+                    弃用
+                  </button>
+                </div>
+                <div className="p-4">
+                  <Textarea
+                    value={chineseScript || ""}
+                    onChange={(e) => {
+                      setChineseScript(e.target.value);
+                      setZhDirty(true);
+                    }}
+                    rows={8}
+                    className="border-0 bg-transparent resize-y p-0 text-sm leading-relaxed focus-visible:ring-0 min-h-[140px]"
+                  />
+                  <p className="text-[11px] text-muted-foreground mt-2">展示中文稿；生成时自动转为英文提交模型。</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowEnglish((v) => !v)}
+                    className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+                  >
+                    {showEnglish ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                    {showEnglish ? "收起英文投稿稿" : "查看英文投稿稿（只读）"}
+                  </button>
+                  {showEnglish && (
+                    <pre className="mt-2 max-h-40 overflow-auto rounded-lg bg-secondary/50 p-3 text-[11px] text-muted-foreground whitespace-pre-wrap">
+                      {englishScript}
+                    </pre>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              {suggestions.map((s, i) => (
+                <button
+                  key={i}
+                  onClick={() => {
+                    setPrompt(s.prompt);
+                    setCharCount(s.prompt.length);
+                    clearScripts();
+                  }}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg bg-card border border-white/5 text-xs text-white/60 hover:text-white hover:border-white/20 ${btnHover}`}
+                >
+                  <span>{s.icon}</span>
+                  <span className="max-w-[120px] truncate">{s.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              {hasScript && !enhancing && (
+                <p className="text-xs text-primary/80 text-center">
+                  {zhDirty ? "将先把中文改动同步为英文，再提交生成" : "将使用 AI 分镜英文稿生成"}
+                </p>
+              )}
+              <Button
+                size="lg"
+                className={`w-full h-14 text-base gap-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#6366f1]/90 hover:to-[#a855f7]/90 text-white font-semibold shadow-lg shadow-[#6366f1]/20 ${btnHover}`}
+                onClick={handleGenerate}
+                disabled={generating || enhancing || syncing}
+              >
+                {syncing ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    同步英文稿…
+                  </>
+                ) : generating ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    生成中 {taskStatus?.progress || 0}%
+                  </>
+                ) : enhancing ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    等待分镜设计…
+                  </>
+                ) : (
+                  <>
+                    <Film className="h-5 w-5" />
+                    生成 {duration}秒 视频
+                    <span className="ml-2 px-2 py-0.5 rounded-md bg-white/20 text-xs">{m?.credits} 积分</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+
+          {/* 右侧预览 */}
+          <div className="lg:col-span-2">
+            <div className="bg-card border border-white/5 rounded-2xl overflow-hidden sticky top-24">
+              <div className="aspect-video bg-gradient-to-br from-secondary to-background flex items-center justify-center relative">
+                {taskStatus?.status === "completed" && taskStatus.videoUrl ? (
+                  <video src={taskStatus.videoUrl} controls className="w-full h-full object-cover" />
+                ) : generating ? (
+                  <div className="text-center">
+                    <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-3" />
+                    <p className="text-sm text-muted-foreground">{taskStatus?.progress || 0}%</p>
+                  </div>
+                ) : (
+                  <div className="text-center">
+                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5 border border-white/5 mx-auto mb-3 ${btnHover}`}>
+                      <Play className="h-7 w-7 text-white/30 fill-white/30 ml-1" />
+                    </div>
+                    <p className="text-sm text-muted-foreground">视频预览</p>
+                  </div>
+                )}
+              </div>
+              <div className="p-5 border-t border-white/5">
+                <div className="grid grid-cols-2 gap-y-3 text-sm">
+                  <div>
+                    <span className="text-muted-foreground">模型</span>
+                    <p className="font-medium mt-0.5">{m?.name || "-"}</p>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">类型</span>
+                    <p className="font-medium mt-0.5">{mode === "text2video" ? "文生视频" : "图生视频"}</p>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">时长</span>
+                    <p className="font-medium mt-0.5">{duration}s</p>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">比例</span>
+                    <p className="font-medium mt-0.5">{aspectRatio}</p>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">分辨率</span>
+                    <p className="font-medium mt-0.5">{resolution}</p>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">积分</span>
+                    <p className="font-medium mt-0.5 text-primary">{m?.credits || "-"}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">我的视频</h3>
+                <a href="/dashboard/generations" className="text-xs text-primary hover:underline">
+                  查看全部
+                </a>
+              </div>
+              <p className="text-xs text-muted-foreground rounded-lg border border-white/5 bg-card/50 px-3 py-4 text-center">
+                生成完成后可在「我的视频」查看历史成片
+              </p>
+            </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
