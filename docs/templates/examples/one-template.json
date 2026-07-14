@@ -1,0 +1,16 @@
+{
+  "title": "夏季碎花裙带货模板",
+  "description": "竖屏电商带货：开场钩子 → 360 展示 → 面料细节 → 生活场景收尾，适合连衣裙/雪纺衫。",
+  "categorySlug": "fashion",
+  "tags": ["女装", "连衣裙", "竖屏带货"],
+  "thumbnailUrl": null,
+  "previewVideoUrl": null,
+  "sortOrder": 10,
+  "isActive": true,
+  "config": {
+    "type": "商品展示",
+    "duration": 10,
+    "aspectRatio": "9:16",
+    "scriptSkeleton": "[HOOK - 2s] Model looks at camera, soft stop-scroll gesture, floral dress in breeze. [SHOWCASE - 4s] Smooth 360 rotation, chiffon fabric flowing, multi-angle drape and waist cinch. [DETAIL - 2s] Macro push-in on print and lightweight weave. [FINALE - 2s] Hero front angle, golden-hour flare, gentle spin to rest. Warm romantic lighting, clean commercial color grade."
+  }
+}

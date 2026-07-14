@@ -1,0 +1,30 @@
+{
+  "templates": [
+    {
+      "title": "精华液质地展示",
+      "description": "美妆 ASMR 微距开场，适合精华/面霜/护肤油。",
+      "categorySlug": "beauty",
+      "tags": ["护肤", "精华", "ASMR"],
+      "sortOrder": 20,
+      "config": {
+        "type": "产品测评",
+        "duration": 10,
+        "aspectRatio": "9:16",
+        "scriptSkeleton": "[HOOK - 2s] Extreme macro of serum texture, satisfying slow drop. [SHOWCASE - 4s] Bottle on frosted glass, orbital rotation 45 degrees. [DETAIL - 2s] Viscosity and skin absorption close-up. [FINALE - 2s] Hero rim-light glow. Bright diffused 5600K, warm glowing skin tones."
+      }
+    },
+    {
+      "title": "降噪耳机科技感展示",
+      "description": "深色大理石+冷光，适合耳机/手表等 3C。",
+      "categorySlug": "3c",
+      "tags": ["耳机", "3C", "科技感"],
+      "sortOrder": 21,
+      "config": {
+        "type": "产品测评",
+        "duration": 10,
+        "aspectRatio": "9:16",
+        "scriptSkeleton": "[HOOK - 2s] Product drop onto dark marble with motion blur. [SHOWCASE - 4s] 45-degree orbital rotation, blue LED accents. [DETAIL - 2s] Macro aluminum grain and buttons. [FINALE - 2s] Blue accent sweep, fade. Cool tech color grade."
+      }
+    }
+  ]
+}
