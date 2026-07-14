@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import {
-  Upload, Image, Type, Play, Loader2, XCircle, Clock, Monitor,
+  Upload, Image, Type, Play, Loader2, XCircle,
   Wand2, Dices, Film, History, Sparkles, X, Check, ChevronDown, ChevronUp,
-  RectangleVertical, RectangleHorizontal, Square,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { VideoParamsPopover } from "@/components/create/video-params-popover";
 
 const models = [
   { id: "seedance-2.0", name: "Seedance 2.0", credits: 15, desc: "最新旗舰 · 多模态音视频 · 推荐" },
@@ -58,42 +58,6 @@ interface TemplateInfo {
 
 const btnHover = "transition-all duration-200 active:scale-[0.97]";
 const cardHover = "transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98]";
-
-/** 分段选择器：借鉴 wocreate 的 pill 样式，嵌入原有双栏布局 */
-function Segmented({
-  options,
-  value,
-  onChange,
-  renderLabel,
-}: {
-  options: string[];
-  value: string;
-  onChange: (v: string) => void;
-  renderLabel?: (v: string) => string;
-}) {
-  return (
-    <div className="inline-flex flex-wrap gap-1 rounded-xl bg-secondary/80 p-1">
-      {options.map((opt) => {
-        const active = value === opt;
-        return (
-          <button
-            key={opt}
-            type="button"
-            onClick={() => onChange(opt)}
-            className={cn(
-              "px-3 py-1.5 text-xs font-medium rounded-lg transition-all",
-              active
-                ? "bg-card text-white shadow-sm ring-1 ring-primary/30"
-                : "text-white/45 hover:text-white/80 hover:bg-white/5"
-            )}
-          >
-            {renderLabel ? renderLabel(opt) : opt}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 export default function CreatePage() {
   const [mode, setMode] = useState("text2video");
@@ -362,13 +326,6 @@ export default function CreatePage() {
     return m > 0 ? `${m}分${s % 60}秒` : `${s}秒`;
   })();
 
-  const ratioOptions = [
-    { id: "9:16", icon: RectangleVertical },
-    { id: "16:9", icon: RectangleHorizontal },
-    { id: "1:1", icon: Square },
-    { id: "4:3", icon: RectangleHorizontal },
-  ];
-
   return (
     <div className="min-h-screen bg-background">
       {/* 设计分镜蒙层：保留 1–3 分钟预期，配色回归站点紫系 */}
@@ -529,54 +486,6 @@ export default function CreatePage() {
               </div>
             </div>
 
-            {/* 参数：分段控件（借鉴 wocreate，嵌入原布局） */}
-            <div className="rounded-xl border border-white/5 bg-card p-4 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <span className="text-xs text-muted-foreground flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5" />
-                  时长
-                </span>
-                <Segmented
-                  options={["3", "5", "10", "15"]}
-                  value={duration}
-                  onChange={setDuration}
-                  renderLabel={(v) => `${v}s`}
-                />
-              </div>
-              <div className="h-px bg-white/5" />
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <span className="text-xs text-muted-foreground flex items-center gap-1.5">
-                  <Monitor className="h-3.5 w-3.5" />
-                  分辨率
-                </span>
-                <Segmented options={["480P", "720P", "1080P", "4K"]} value={resolution} onChange={setResolution} />
-              </div>
-              <div className="h-px bg-white/5" />
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <span className="text-xs text-muted-foreground">比例</span>
-                <div className="inline-flex flex-wrap gap-1 rounded-xl bg-secondary/80 p-1">
-                  {ratioOptions.map((r) => {
-                    const Icon = r.icon;
-                    const active = aspectRatio === r.id;
-                    return (
-                      <button
-                        key={r.id}
-                        type="button"
-                        onClick={() => setAspectRatio(r.id)}
-                        className={cn(
-                          "flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all",
-                          active ? "bg-card text-white shadow-sm ring-1 ring-primary/30" : "text-white/45 hover:text-white/80"
-                        )}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                        {r.id}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
             {/* 描述 / 上传 */}
             <div className="bg-card border border-white/5 rounded-xl overflow-hidden">
               {mode === "image2video" && (
@@ -722,35 +631,45 @@ export default function CreatePage() {
                   {zhDirty ? "将先把中文改动同步为英文，再提交生成" : "将使用 AI 分镜英文稿生成"}
                 </p>
               )}
-              <Button
-                size="lg"
-                className={`w-full h-14 text-base gap-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#6366f1]/90 hover:to-[#a855f7]/90 text-white font-semibold shadow-lg shadow-[#6366f1]/20 ${btnHover}`}
-                onClick={handleGenerate}
-                disabled={generating || enhancing || syncing}
-              >
-                {syncing ? (
-                  <>
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    同步英文稿…
-                  </>
-                ) : generating ? (
-                  <>
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    生成中 {taskStatus?.progress || 0}%
-                  </>
-                ) : enhancing ? (
-                  <>
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    等待分镜设计…
-                  </>
-                ) : (
-                  <>
-                    <Film className="h-5 w-5" />
-                    生成 {duration}秒 视频
-                    <span className="ml-2 px-2 py-0.5 rounded-md bg-white/20 text-xs">{m?.credits} 积分</span>
-                  </>
-                )}
-              </Button>
+              <div className="flex items-stretch gap-2">
+                <VideoParamsPopover
+                  duration={duration}
+                  resolution={resolution}
+                  aspectRatio={aspectRatio}
+                  onDurationChange={setDuration}
+                  onResolutionChange={setResolution}
+                  onAspectRatioChange={setAspectRatio}
+                />
+                <Button
+                  size="lg"
+                  className={`flex-1 h-14 text-base gap-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#6366f1]/90 hover:to-[#a855f7]/90 text-white font-semibold shadow-lg shadow-[#6366f1]/20 ${btnHover}`}
+                  onClick={handleGenerate}
+                  disabled={generating || enhancing || syncing}
+                >
+                  {syncing ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      同步英文稿…
+                    </>
+                  ) : generating ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      生成中 {taskStatus?.progress || 0}%
+                    </>
+                  ) : enhancing ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      等待分镜…
+                    </>
+                  ) : (
+                    <>
+                      <Film className="h-5 w-5" />
+                      生成视频
+                      <span className="ml-1 px-2 py-0.5 rounded-md bg-white/20 text-xs">{m?.credits} 积分</span>
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
           </div>
 
