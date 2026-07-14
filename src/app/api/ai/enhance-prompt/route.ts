@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { draftSmartPrompt } from "@/lib/prompt-enhancer";
-import { enhancePromptSmart } from "@/lib/ai/llm-enhancer";
+import { enhancePromptSmart, syncChineseStoryboardToEnglish } from "@/lib/ai/llm-enhancer";
 
-/** 智能生成：预览增强后的电商 Prompt，不扣积分 */
+/**
+ * mode=enhance（默认）：输出中英双稿
+ * mode=sync：把用户改过的中文稿同步成英文物料（提交前调用）
+ */
 export async function POST(req: NextRequest) {
   try {
     const session = await auth();
@@ -12,7 +15,38 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { prompt, aspectRatio, duration, resolution, category, hook, hasImage } = body;
+    const {
+      mode = "enhance",
+      prompt,
+      chineseScript,
+      aspectRatio,
+      duration,
+      resolution,
+      category,
+      hook,
+      hasImage,
+    } = body;
+
+    const durationNum =
+      typeof duration === "number" ? duration : parseInt(duration) || undefined;
+
+    if (mode === "sync") {
+      if (!chineseScript?.trim()) {
+        return NextResponse.json({ error: "缺少中文脚本" }, { status: 400 });
+      }
+      const english = await syncChineseStoryboardToEnglish(chineseScript, {
+        aspectRatio,
+        duration: durationNum,
+      });
+      if (!english) {
+        return NextResponse.json(
+          { error: "中文稿同步英文失败，请稍后重试或改用英文预览提交" },
+          { status: 502 }
+        );
+      }
+      return NextResponse.json({ english, source: "llm" });
+    }
+
     if (!prompt?.trim()) {
       return NextResponse.json({ error: "请先输入商品描述或卖点" }, { status: 400 });
     }
@@ -20,7 +54,7 @@ export async function POST(req: NextRequest) {
     const draft = draftSmartPrompt(prompt, { aspectRatio, category, hook });
     const result = await enhancePromptSmart(prompt, {
       aspectRatio,
-      duration: typeof duration === "number" ? duration : parseInt(duration) || undefined,
+      duration: durationNum,
       resolution,
       category,
       hook,

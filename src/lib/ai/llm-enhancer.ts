@@ -3,6 +3,8 @@
  *
  * 用豆包大模型把中文商品描述改写为英文分镜 Prompt（真正的卖点提炼 + 镜头设计 + 翻译）。
  * LLM 未配置或调用失败时，自动降级为规则模板引擎（prompt-enhancer.ts）。
+ *
+ * 前端展示中文可编辑稿，实际提交 Seedance 始终用英文稿。
  */
 import { chatComplete, isLLMConfigured } from "./llm";
 import { enhancePrompt, detectCategory, detectHook, type EnhancePromptOptions } from "@/lib/prompt-enhancer";
@@ -13,8 +15,9 @@ export interface SmartEnhanceOptions extends EnhancePromptOptions {
 }
 
 export interface SmartEnhanceResult {
+  /** 英文 Prompt（提交 Seedance） */
   prompt: string;
-  /** 中文翻译（仅 source=llm 时有值），用于前端预览 */
+  /** 中文稿（仅展示/编辑），有则优先给用户看 */
   promptZh?: string;
   /** llm = 豆包增强；rules = 规则引擎降级；raw = 未增强 */
   source: "llm" | "rules" | "raw";
@@ -43,18 +46,22 @@ function segmentGuide(duration: number): string {
 
 function buildSystemPrompt(opts: SmartEnhanceOptions, duration: number, aspectRatio: string): string {
   return [
-    "You are a senior TikTok e-commerce ad director. Convert the user's product description (usually Chinese) into ONE production-ready English video-generation prompt for an AI video model.",
+    "You are a senior TikTok e-commerce ad director. Convert the user's product description into a production-ready video storyboard.",
     "",
     "Rules:",
     `1. ${segmentGuide(duration)}`,
-    "2. Extract the real selling points from the description and design each shot to visually prove them (macro texture, in-use demo, before/after, etc.). Do not invent features the user did not mention.",
-    "3. Describe concrete camera movements (dolly-in, 360 orbit, macro push-in, whip pan...), lighting setup and color grade appropriate for the product category.",
-    "4. The SAME product must appear in every shot. Emphasize subject consistency.",
+    "2. Extract real selling points; design each shot to prove them visually. Do not invent features.",
+    "3. Concrete camera moves, lighting, color grade for the category.",
+    "4. Same product in every shot.",
     opts.hasImage
-      ? "5. The model will animate from a provided product photo as the first frame. Design motion that starts from that static photo; never describe a different product or change its appearance."
-      : "5. Open with a scroll-stopping hook in the first 2 seconds.",
-    `6. End with these style lines: [LIGHTING] ..., [COLOR GRADE] ..., [MUSIC] ..., then a final line: "Technical: ${aspectRatio} format, 24fps cinematic, same product across all scenes, smooth camera movements, no jump cuts."`,
-    "7. Output in TWO sections with NO markdown headers. First section starts with [EN] on its own line, then the full English prompt. Second section starts with [中文] on its own line, then a faithful Chinese translation (keep ALL camera movement terms and technical terms in their original English within the Chinese text). Do not add any other text before [EN] or after the Chinese section.",
+      ? "5. Animate from the provided product photo as first frame; do not change product appearance."
+      : "5. Strong hook in the first 2 seconds.",
+    `6. Include [LIGHTING], [COLOR GRADE], [MUSIC], and Technical line with ${aspectRatio}.`,
+    "7. Output EXACTLY this format (no markdown fences):",
+    "[EN]",
+    "<full English Seedance prompt>",
+    "[ZH]",
+    "<Chinese storyboard for merchant editing: keep shot labels, describe camera/lighting in Chinese, keep product names accurate>",
   ].join("\n");
 }
 
@@ -68,7 +75,7 @@ function buildUserMessage(input: string, opts: SmartEnhanceOptions): string {
   ];
   if (opts.scriptSkeleton?.trim()) {
     parts.push(
-      `A proven storyboard skeleton is provided below. Keep its shot structure and pacing, only adapt the subject/details to this product:\n${opts.scriptSkeleton.trim()}`
+      `Proven storyboard skeleton (adapt subject only):\n${opts.scriptSkeleton.trim()}`
     );
   }
   return parts.join("\n");
@@ -77,29 +84,32 @@ function buildUserMessage(input: string, opts: SmartEnhanceOptions): string {
 function sanitizeLLMOutput(text: string): string {
   return text
     .replace(/^```[a-z]*\n?/i, "")
-    .replace(/\n?```$/, "")
+    .replace(/\n?```$/g, "")
     .trim();
 }
 
-/**
- * 从 LLM 响应中提取英文和中文两部分。
- * 格式: [EN]\n...english...\n[中文]\n...chinese...
- */
+/** 解析 [EN] / [ZH]|[中文] 双语文稿 */
 function parseBilingualOutput(text: string): { en: string; zh?: string } {
   const sanitized = sanitizeLLMOutput(text);
-
-  // 尝试按 [EN] / [中文] 分割
-  const enMatch = sanitized.match(/\[EN\]\s*\n([\s\S]*?)(?:\n\[中文\]|$)/i);
-  const zhMatch = sanitized.match(/\[中文\]\s*\n([\s\S]*?)$/i);
+  const enMatch = sanitized.match(/\[EN\]\s*\n?([\s\S]*?)(?=\n\s*\[(?:ZH|中文)\])/i);
+  const zhMatch = sanitized.match(/\[(?:ZH|中文)\]\s*\n?([\s\S]*)$/i);
 
   if (enMatch?.[1]?.trim()) {
-    const en = enMatch[1].trim();
-    const zh = zhMatch?.[1]?.trim() || undefined;
-    return { en, zh };
+    return { en: enMatch[1].trim(), zh: zhMatch?.[1]?.trim() || undefined };
   }
-
-  // 回退：没有标记时整段当作英文
   return { en: sanitized };
+}
+
+/** 规则引擎降级时构造可读中文摘要 */
+function buildRulesChinese(userInput: string, english: string, duration: number): string {
+  return [
+    `【商品】${userInput.trim().slice(0, 120)}`,
+    `【时长】约 ${duration} 秒电商带货分镜`,
+    "【说明】当前为模板引擎脚本；可直接点生成，或重新点智能增强获取 AI 导演版。",
+    "",
+    "【英文脚本预览】",
+    english.slice(0, 500) + (english.length > 500 ? "…" : ""),
+  ].join("\n");
 }
 
 /**
@@ -128,7 +138,11 @@ export async function enhancePromptSmart(
       );
       const { en, zh } = parseBilingualOutput(text);
       if (en.length >= 50 && en.length <= 4000) {
-        return { prompt: en, promptZh: zh, source: "llm" };
+        return {
+          prompt: en,
+          promptZh: zh || buildRulesChinese(trimmed, en, duration),
+          source: "llm",
+        };
       }
       fallbackReason = `LLM 输出长度异常（${en.length} 字符）`;
     } catch (e) {
@@ -139,5 +153,44 @@ export async function enhancePromptSmart(
     console.warn("[llm-enhancer]", fallbackReason);
   }
 
-  return { prompt: enhancePrompt(trimmed, options), source: "rules", fallbackReason };
+  const rulesEn = enhancePrompt(trimmed, options);
+  return {
+    prompt: rulesEn,
+    promptZh: buildRulesChinese(trimmed, rulesEn, duration),
+    source: "rules",
+    fallbackReason,
+  };
+}
+
+/**
+ * 将用户修改后的中文分镜同步为英文 Seedance Prompt。
+ */
+export async function syncChineseStoryboardToEnglish(
+  chineseScript: string,
+  options: { aspectRatio?: string; duration?: number } = {}
+): Promise<string | null> {
+  if (!isLLMConfigured()) return null;
+  const aspectRatio = options.aspectRatio || "9:16";
+  const duration = options.duration || 10;
+  try {
+    const text = await chatComplete(
+      [
+        {
+          role: "system",
+          content: [
+            "You convert a Chinese e-commerce video storyboard into ONE English Seedance generation prompt.",
+            "Keep shot structure and selling points. Output English only — no Chinese, no markdown, no [EN]/[ZH] labels.",
+            `Target duration ~${duration}s, aspect ${aspectRatio}. Include lighting/color/music/technical if present in the Chinese draft.`,
+          ].join(" "),
+        },
+        { role: "user", content: chineseScript },
+      ],
+      { temperature: 0.4, maxTokens: 1600, timeoutMs: 45000, retries: 1 }
+    );
+    const cleaned = sanitizeLLMOutput(text).replace(/^\[EN\]\s*/i, "").trim();
+    if (cleaned.length >= 40 && cleaned.length <= 4000) return cleaned;
+  } catch (e) {
+    console.warn("[llm-enhancer] 中文→英文同步失败:", e instanceof Error ? e.message : e);
+  }
+  return null;
 }
