@@ -16,6 +16,8 @@ export interface SmartEnhanceResult {
   prompt: string;
   /** llm = 豆包增强；rules = 规则引擎降级；raw = 未增强 */
   source: "llm" | "rules" | "raw";
+  /** 降级为 rules 时的原因，便于排查 */
+  fallbackReason?: string;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -91,6 +93,7 @@ export async function enhancePromptSmart(
   const duration = options.duration || 10;
   const aspectRatio = options.aspectRatio || "9:16";
 
+  let fallbackReason = "未配置 ARK_API_KEY / SEEDANCE_API_KEY";
   if (isLLMConfigured()) {
     try {
       const text = await chatComplete(
@@ -104,11 +107,14 @@ export async function enhancePromptSmart(
       if (cleaned.length >= 50 && cleaned.length <= 4000) {
         return { prompt: cleaned, source: "llm" };
       }
-      console.warn("[llm-enhancer] LLM 输出长度异常，降级规则引擎");
+      fallbackReason = `LLM 输出长度异常（${cleaned.length} 字符）`;
     } catch (e) {
-      console.warn("[llm-enhancer] LLM 增强失败，降级规则引擎:", e instanceof Error ? e.message : e);
+      fallbackReason = e instanceof Error ? e.message : String(e);
     }
+    console.warn("[llm-enhancer] LLM 增强失败，降级规则引擎:", fallbackReason);
+  } else {
+    console.warn("[llm-enhancer]", fallbackReason);
   }
 
-  return { prompt: enhancePrompt(trimmed, options), source: "rules" };
+  return { prompt: enhancePrompt(trimmed, options), source: "rules", fallbackReason };
 }

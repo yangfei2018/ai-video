@@ -27,7 +27,12 @@ export async function POST(req: NextRequest) {
       hasImage: Boolean(hasImage),
     });
 
-    return NextResponse.json({ draft, enhanced: result.prompt, source: result.source });
+    return NextResponse.json({
+      draft,
+      enhanced: result.prompt,
+      source: result.source,
+      fallbackReason: result.fallbackReason,
+    });
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : "增强失败";
     return NextResponse.json({ error: message }, { status: 500 });

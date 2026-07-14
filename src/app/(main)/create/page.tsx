@@ -129,7 +129,11 @@ export default function CreatePage() {
       if (!res.ok) { toast.error(data.error || "增强失败"); return; }
       setEnhancedPrompt(data.enhanced);
       setEnhanceSource(data.source);
-      toast.success(data.source === "llm" ? "AI 导演脚本已生成，可编辑后再生成" : "已生成模板脚本（AI 增强暂不可用）");
+      if (data.source === "llm") {
+        toast.success("AI 导演脚本已生成，可编辑后再生成");
+      } else {
+        toast.warning(`已生成模板脚本（AI 增强暂不可用：${data.fallbackReason || "未知原因"}）`);
+      }
     } catch { toast.error("网络错误"); }
     finally { setEnhancing(false); }
   };
