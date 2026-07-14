@@ -117,6 +117,10 @@ export default function CreatePage() {
   const handleEnhance = async () => {
     if (!prompt.trim()) { toast.error("请先输入商品描述"); return; }
     setEnhancing(true);
+    // 增强中先展开占位区，避免只有小图标在转、用户以为没反应
+    setEnhancedPrompt("");
+    setEnhanceSource(null);
+    const toastId = toast.loading("AI 导演正在编写分镜脚本，约需 5–15 秒…");
     try {
       const res = await fetch("/api/ai/enhance-prompt", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -126,15 +130,22 @@ export default function CreatePage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) { toast.error(data.error || "增强失败"); return; }
+      if (!res.ok) {
+        setEnhancedPrompt(null);
+        toast.error(data.error || "增强失败", { id: toastId });
+        return;
+      }
       setEnhancedPrompt(data.enhanced);
       setEnhanceSource(data.source);
       if (data.source === "llm") {
-        toast.success("AI 导演脚本已生成，可编辑后再生成");
+        toast.success("脚本已就绪，点击「生成」将直接使用下方英文脚本", { id: toastId });
       } else {
-        toast.warning(`已生成模板脚本（AI 增强暂不可用：${data.fallbackReason || "未知原因"}）`);
+        toast.warning(`已降级为模板脚本：${data.fallbackReason || "未知原因"}`, { id: toastId });
       }
-    } catch { toast.error("网络错误"); }
+    } catch {
+      setEnhancedPrompt(null);
+      toast.error("网络错误", { id: toastId });
+    }
     finally { setEnhancing(false); }
   };
 
@@ -324,7 +335,15 @@ export default function CreatePage() {
                   <Textarea
                     placeholder="描述你的商品和卖点，如：夏季碎花连衣裙，轻薄透气，收腰显瘦..."
                     value={prompt}
-                    onChange={e => { setPrompt(e.target.value); setCharCount(e.target.value.length); }}
+                    onChange={e => {
+                      setPrompt(e.target.value);
+                      setCharCount(e.target.value.length);
+                      // 原文改动后，旧增强脚本失效，避免误用过期脚本
+                      if (enhancedPrompt !== null) {
+                        setEnhancedPrompt(null);
+                        setEnhanceSource(null);
+                      }
+                    }}
                     rows={4} maxLength={2000}
                     className="border-0 bg-transparent resize-none p-0 text-base placeholder:text-white/25 focus-visible:ring-0 min-h-[100px]"
                   />
@@ -332,9 +351,13 @@ export default function CreatePage() {
                 </div>
                 {/* Toolbar */}
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
-                  <button onClick={handleEnhance} disabled={enhancing}
-                    className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/10 disabled:opacity-50 ${btnHover}`}>
-                    {enhancing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}智能增强
+                  <button onClick={handleEnhance} disabled={enhancing || generating}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${btnHover}
+                      ${enhancing
+                        ? "bg-primary/20 text-primary cursor-wait"
+                        : "text-white/40 hover:text-white hover:bg-white/10"}`}>
+                    {enhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
+                    {enhancing ? "AI 编写中…" : "智能增强"}
                   </button>
                   <button onClick={() => {
                     const s = suggestions[Math.floor(Math.random() * suggestions.length)];
@@ -346,17 +369,28 @@ export default function CreatePage() {
               </div>
             </div>
 
-            {/* Enhanced Prompt Preview */}
+            {/* Enhanced Prompt Preview：下方框 = 真正送入 Seedance 的脚本 */}
             {enhancedPrompt !== null && (
-              <div className="bg-card border border-primary/30 rounded-xl overflow-hidden">
+              <div className="bg-card border border-primary/30 rounded-xl overflow-hidden relative">
+                {enhancing && (
+                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/60 backdrop-blur-sm">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <p className="text-sm text-white/90 font-medium">AI 导演编写分镜中…</p>
+                    <p className="text-xs text-white/50">豆包大模型改写英文镜头脚本，通常 5–15 秒</p>
+                  </div>
+                )}
                 <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/5 bg-primary/5">
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-xs font-medium">增强脚本预览（可编辑，生成时将使用此脚本）</span>
-                  <Badge className="text-[10px] px-1.5 py-0 bg-primary/20 text-primary border-0">
-                    {enhanceSource === "llm" ? "AI 导演" : "模板引擎"}
-                  </Badge>
-                  <button onClick={() => { setEnhancedPrompt(null); setEnhanceSource(null); }}
-                    className="ml-auto text-white/40 hover:text-white text-xs flex items-center gap-1">
+                  <span className="text-xs font-medium">最终生成脚本（下方内容会直接提交，可编辑）</span>
+                  {!enhancing && (
+                    <Badge className="text-[10px] px-1.5 py-0 bg-primary/20 text-primary border-0">
+                      {enhanceSource === "llm" ? "AI 导演" : enhanceSource === "rules" ? "模板引擎" : "编写中"}
+                    </Badge>
+                  )}
+                  <button
+                    disabled={enhancing}
+                    onClick={() => { setEnhancedPrompt(null); setEnhanceSource(null); }}
+                    className="ml-auto text-white/40 hover:text-white text-xs flex items-center gap-1 disabled:opacity-40">
                     <X className="h-3.5 w-3.5" />弃用
                   </button>
                 </div>
@@ -364,8 +398,10 @@ export default function CreatePage() {
                   <Textarea
                     value={enhancedPrompt}
                     onChange={e => setEnhancedPrompt(e.target.value)}
+                    disabled={enhancing}
                     rows={8}
-                    className="border-0 bg-transparent resize-y p-0 text-sm text-white/80 placeholder:text-white/25 focus-visible:ring-0 min-h-[140px]"
+                    placeholder="正在生成英文分镜脚本…"
+                    className="border-0 bg-transparent resize-y p-0 text-sm text-white/80 placeholder:text-white/25 focus-visible:ring-0 min-h-[140px] disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -383,15 +419,22 @@ export default function CreatePage() {
             </div>
 
             {/* Generate Button */}
-            <Button size="lg"
-              className={`w-full h-14 text-base gap-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#6366f1]/90 hover:to-[#a855f7]/90 text-white font-semibold shadow-lg shadow-[#6366f1]/20 hover:shadow-xl hover:shadow-[#6366f1]/30 ${btnHover}`}
-              onClick={handleGenerate} disabled={generating}>
-              {generating ? (
-                <><Loader2 className="h-5 w-5 animate-spin" />生成中 {taskStatus?.progress || 0}%</>
-              ) : (
-                <><Film className="h-5 w-5" />生成 {duration}秒 视频<span className="ml-2 px-2 py-0.5 rounded-md bg-white/20 text-xs">{m?.credits} 积分</span></>
+            <div className="space-y-2">
+              {enhancedPrompt?.trim() && !enhancing && (
+                <p className="text-xs text-primary/80 text-center">将使用下方增强脚本生成（不再二次改写）</p>
               )}
-            </Button>
+              <Button size="lg"
+                className={`w-full h-14 text-base gap-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#6366f1]/90 hover:to-[#a855f7]/90 text-white font-semibold shadow-lg shadow-[#6366f1]/20 hover:shadow-xl hover:shadow-[#6366f1]/30 ${btnHover}`}
+                onClick={handleGenerate} disabled={generating || enhancing}>
+                {generating ? (
+                  <><Loader2 className="h-5 w-5 animate-spin" />生成中 {taskStatus?.progress || 0}%</>
+                ) : enhancing ? (
+                  <><Loader2 className="h-5 w-5 animate-spin" />等待脚本编写完成…</>
+                ) : (
+                  <><Film className="h-5 w-5" />生成 {duration}秒 视频<span className="ml-2 px-2 py-0.5 rounded-md bg-white/20 text-xs">{m?.credits} 积分</span></>
+                )}
+              </Button>
+            </div>
           </div>
 
           {/* ============ Right: Preview ============ */}
