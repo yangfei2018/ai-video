@@ -4,8 +4,7 @@
  */
 
 const ARK_API_BASE = process.env.ARK_API_BASE || "https://ark.cn-beijing.volces.com/api/v3";
-// 不带版本日期后缀时方舟自动路由到最新版本；可用 ARK_LLM_MODEL 覆盖
-const DEFAULT_LLM_MODEL = process.env.ARK_LLM_MODEL || "doubao-seed-2-1-turbo";
+const DEFAULT_LLM_MODEL = process.env.ARK_LLM_MODEL || "doubao-seed-2-1-turbo-260628";
 
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
@@ -16,7 +15,7 @@ export interface ChatOptions {
   model?: string;
   temperature?: number;
   maxTokens?: number;
-  /** 单次请求超时（毫秒），默认 20s */
+  /** 单次请求超时（毫秒），默认 60s */
   timeoutMs?: number;
   /** 失败重试次数（不含首次），默认 1 */
   retries?: number;
@@ -35,7 +34,7 @@ export async function chatComplete(messages: ChatMessage[], options: ChatOptions
   const key = apiKey();
   if (!key) throw new Error("未配置 ARK_API_KEY / SEEDANCE_API_KEY");
 
-  const { model = DEFAULT_LLM_MODEL, temperature = 0.7, maxTokens = 1024, timeoutMs = 20000, retries = 1 } = options;
+  const { model = DEFAULT_LLM_MODEL, temperature = 0.7, maxTokens = 1024, timeoutMs = 60000, retries = 1 } = options;
 
   let lastError: Error = new Error("LLM 调用失败");
   for (let attempt = 0; attempt <= retries; attempt++) {
