@@ -101,7 +101,7 @@ export async function enhancePromptSmart(
           { role: "system", content: buildSystemPrompt(options, duration, aspectRatio) },
           { role: "user", content: buildUserMessage(trimmed, options) },
         ],
-        { temperature: 0.7, maxTokens: 1200, timeoutMs: 20000, retries: 1 }
+        { temperature: 0.7, maxTokens: 1200, timeoutMs: 60000, retries: 1 }
       );
       const cleaned = sanitizeLLMOutput(text);
       if (cleaned.length >= 50 && cleaned.length <= 4000) {
