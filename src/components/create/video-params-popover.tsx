@@ -1,56 +1,156 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { SlidersHorizontal, RectangleVertical, RectangleHorizontal, Square } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, Clock, Monitor, Ratio } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const DURATIONS = ["5", "10", "15"];
-const RESOLUTIONS = ["480P", "720P", "1080P"];
-
+const RESOLUTIONS = ["480P", "720P", "1080P", "4K"];
 const RATIOS = [
-  { id: "16:9", icon: RectangleHorizontal, w: "w-5", h: "h-3" },
-  { id: "9:16", icon: RectangleVertical, w: "w-3", h: "h-5" },
-  { id: "1:1", icon: Square, w: "w-4", h: "h-4" },
-  { id: "4:3", icon: RectangleHorizontal, w: "w-4", h: "h-3" },
+  { id: "9:16", hint: "竖屏", frame: "h-7 w-4" },
+  { id: "16:9", hint: "横屏", frame: "h-4 w-7" },
+  { id: "1:1", hint: "方形", frame: "h-5 w-5" },
+  { id: "4:3", hint: "经典", frame: "h-5 w-6" },
 ];
 
-function SegmentedRow({
-  options,
-  value,
-  onChange,
+type PanelKind = "duration" | "resolution" | "ratio" | null;
+
+function ParamChip({
   label,
+  value,
+  icon,
+  open,
+  onOpen,
+  onClose,
+  children,
 }: {
   label: string;
-  options: string[];
   value: string;
-  onChange: (v: string) => void;
+  icon: ReactNode;
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  children: ReactNode;
 }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearClose = () => {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  };
+
+  const scheduleClose = () => {
+    clearClose();
+    closeTimer.current = setTimeout(onClose, 180);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) onClose();
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [open, onClose]);
+
   return (
-    <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <div className="inline-flex flex-wrap gap-1 rounded-lg bg-secondary/80 p-1">
-        {options.map((opt) => {
-          const active = value === opt;
-          return (
-            <button
-              key={opt}
-              type="button"
-              onClick={() => onChange(opt)}
-              className={cn(
-                "min-w-[52px] px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                active ? "bg-card text-foreground shadow-sm ring-1 ring-primary/30" : "text-muted-foreground hover:text-foreground hover:bg-white/5"
-              )}
-            >
-              {label === "时长" ? `${opt}s` : opt}
-            </button>
-          );
-        })}
-      </div>
+    <div
+      ref={wrapRef}
+      className="relative flex-1 min-w-0"
+      onMouseEnter={() => {
+        clearClose();
+        onOpen();
+      }}
+      onMouseLeave={scheduleClose}
+    >
+      <button
+        type="button"
+        onClick={() => (open ? onClose() : onOpen())}
+        className={cn(
+          "w-full h-[3.75rem] px-3 rounded-xl border text-left transition-all duration-200",
+          "flex items-center gap-2.5",
+          open
+            ? "border-primary/50 bg-primary/10 shadow-[0_0_0_1px_hsla(239,84%,67%,0.25)]"
+            : "border-white/10 bg-card/80 hover:border-white/20 hover:bg-card"
+        )}
+        aria-expanded={open}
+      >
+        <span
+          className={cn(
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+            open ? "bg-primary/20 text-primary" : "bg-secondary text-muted-foreground"
+          )}
+        >
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[10px] uppercase tracking-wider text-muted-foreground leading-none mb-1">
+            {label}
+          </span>
+          <span className="block text-sm font-semibold text-foreground tabular-nums truncate">
+            {value}
+          </span>
+        </span>
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
+            open && "rotate-180 text-primary"
+          )}
+        />
+      </button>
+
+      {open && (
+        <div
+          className="absolute bottom-[calc(100%+8px)] left-0 right-0 z-50 rounded-xl border border-white/10 bg-[#16171c] p-3 shadow-2xl shadow-black/50"
+          onMouseEnter={clearClose}
+          onMouseLeave={scheduleClose}
+        >
+          {children}
+        </div>
+      )}
     </div>
   );
 }
 
-export interface VideoParamsPopoverProps {
+function OptionGrid({
+  options,
+  value,
+  onChange,
+  render,
+}: {
+  options: string[];
+  value: string;
+  onChange: (v: string) => void;
+  render?: (v: string) => string;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-1.5">
+      {options.map((opt) => {
+        const active = value === opt;
+        return (
+          <button
+            key={opt}
+            type="button"
+            onClick={() => onChange(opt)}
+            className={cn(
+              "rounded-lg px-3 py-2.5 text-sm font-medium transition-all",
+              active
+                ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
+                : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+            )}
+          >
+            {render ? render(opt) : opt}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export interface VideoParamsBarProps {
   duration: string;
   resolution: string;
   aspectRatio: string;
@@ -59,116 +159,107 @@ export interface VideoParamsPopoverProps {
   onAspectRatioChange: (v: string) => void;
 }
 
-/** wocreate 风格：摘要 pill + 悬停/点击弹出参数面板 */
-export function VideoParamsPopover({
+/**
+ * 创作参数条：三个等宽芯片（时长 / 分辨率 / 比例）
+ * 借鉴 CapCut / Runway 的「参数一排 + CTA 单行」层级，
+ * 悬停或点击弹出精简选择面板，避免小 pill 贴着大按钮的失衡感。
+ */
+export function VideoParamsBar({
   duration,
   resolution,
   aspectRatio,
   onDurationChange,
   onResolutionChange,
   onAspectRatioChange,
-}: VideoParamsPopoverProps) {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearCloseTimer = () => {
-    if (closeTimer.current) {
-      clearTimeout(closeTimer.current);
-      closeTimer.current = null;
-    }
-  };
-
-  const scheduleClose = () => {
-    clearCloseTimer();
-    closeTimer.current = setTimeout(() => setOpen(false), 200);
-  };
-
-  const handleEnter = () => {
-    clearCloseTimer();
-    setOpen(true);
-  };
-
-  // 点击外部关闭（移动端点选后）
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [open]);
+}: VideoParamsBarProps) {
+  const [open, setOpen] = useState<PanelKind>(null);
 
   return (
-    <div
-      ref={wrapRef}
-      className="relative shrink-0"
-      onMouseEnter={handleEnter}
-      onMouseLeave={scheduleClose}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={cn(
-          "flex items-center gap-2 h-11 px-3 rounded-xl border text-xs font-medium transition-colors",
-          open
-            ? "border-primary/40 bg-primary/10 text-foreground"
-            : "border-white/10 bg-card text-muted-foreground hover:text-foreground hover:border-white/20"
-        )}
-        aria-expanded={open}
-        aria-haspopup="dialog"
+    <div className="grid grid-cols-3 gap-2">
+      <ParamChip
+        label="时长"
+        value={`${duration}s`}
+        icon={<Clock className="h-4 w-4" />}
+        open={open === "duration"}
+        onOpen={() => setOpen("duration")}
+        onClose={() => setOpen(null)}
       >
-        <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-        <span className="tabular-nums">{duration}s</span>
-        <span className="text-white/20">|</span>
-        <span>{resolution}</span>
-        <span className="text-white/20">|</span>
-        <span>{aspectRatio}</span>
-      </button>
+        <OptionGrid
+          options={DURATIONS}
+          value={duration}
+          onChange={(v) => {
+            onDurationChange(v);
+            setOpen(null);
+          }}
+          render={(v) => `${v} 秒`}
+        />
+      </ParamChip>
 
-      {open && (
-        <div
-          className="absolute bottom-full left-0 mb-2 z-50 w-[min(100vw-2rem,320px)] rounded-xl border border-white/10 bg-[#1a1b1f] shadow-2xl p-4 space-y-4 animate-in fade-in-0 zoom-in-95 duration-150"
-          onMouseEnter={handleEnter}
-          onMouseLeave={scheduleClose}
-        >
-          <SegmentedRow label="时长" options={DURATIONS} value={duration} onChange={onDurationChange} />
-          <div className="h-px bg-white/5" />
-          <SegmentedRow label="分辨率" options={RESOLUTIONS} value={resolution} onChange={onResolutionChange} />
-          <div className="h-px bg-white/5" />
-          <div className="space-y-2">
-            <p className="text-xs text-muted-foreground">比例</p>
-            <div className="grid grid-cols-4 gap-2">
-              {RATIOS.map((r) => {
-                const active = aspectRatio === r.id;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => onAspectRatioChange(r.id)}
-                    className={cn(
-                      "flex flex-col items-center gap-1.5 py-2 rounded-lg border text-[10px] transition-all",
-                      active
-                        ? "border-primary/50 bg-primary/10 text-foreground"
-                        : "border-white/8 text-muted-foreground hover:border-white/20 hover:text-foreground"
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "rounded-sm border-2",
-                        active ? "border-primary" : "border-white/30",
-                        r.w,
-                        r.h
-                      )}
-                    />
-                    {r.id}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+      <ParamChip
+        label="分辨率"
+        value={resolution}
+        icon={<Monitor className="h-4 w-4" />}
+        open={open === "resolution"}
+        onOpen={() => setOpen("resolution")}
+        onClose={() => setOpen(null)}
+      >
+        <OptionGrid
+          options={RESOLUTIONS}
+          value={resolution}
+          onChange={(v) => {
+            onResolutionChange(v);
+            setOpen(null);
+          }}
+        />
+      </ParamChip>
+
+      <ParamChip
+        label="比例"
+        value={aspectRatio}
+        icon={<Ratio className="h-4 w-4" />}
+        open={open === "ratio"}
+        onOpen={() => setOpen("ratio")}
+        onClose={() => setOpen(null)}
+      >
+        <div className="grid grid-cols-2 gap-1.5">
+          {RATIOS.map((r) => {
+            const active = aspectRatio === r.id;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => {
+                  onAspectRatioChange(r.id);
+                  setOpen(null);
+                }}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-left transition-all",
+                  active
+                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
+                    : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                )}
+              >
+                <span
+                  className={cn(
+                    "rounded-[2px] border-2 shrink-0",
+                    active ? "border-primary-foreground/80" : "border-white/35",
+                    r.frame
+                  )}
+                />
+                <span>
+                  <span className="block text-sm font-semibold leading-none">{r.id}</span>
+                  <span className={cn("block text-[10px] mt-1", active ? "text-primary-foreground/70" : "text-muted-foreground")}>
+                    {r.hint}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </div>
-      )}
+      </ParamChip>
     </div>
   );
 }
+
+/** @deprecated 兼容旧导出名 */
+export const VideoParamsPopover = VideoParamsBar;

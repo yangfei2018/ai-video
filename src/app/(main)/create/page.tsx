@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { VideoParamsPopover } from "@/components/create/video-params-popover";
+import { VideoParamsBar } from "@/components/create/video-params-popover";
 
 const models = [
   { id: "seedance-2.0", name: "Seedance 2.0", credits: 15, desc: "最新旗舰 · 多模态音视频 · 推荐" },
@@ -625,51 +625,50 @@ export default function CreatePage() {
               ))}
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-3">
               {hasScript && !enhancing && (
                 <p className="text-xs text-primary/80 text-center">
                   {zhDirty ? "将先把中文改动同步为英文，再提交生成" : "将使用 AI 分镜英文稿生成"}
                 </p>
               )}
-              <div className="flex items-stretch gap-2">
-                <VideoParamsPopover
-                  duration={duration}
-                  resolution={resolution}
-                  aspectRatio={aspectRatio}
-                  onDurationChange={setDuration}
-                  onResolutionChange={setResolution}
-                  onAspectRatioChange={setAspectRatio}
-                />
-                <Button
-                  size="lg"
-                  className={`flex-1 h-14 text-base gap-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#6366f1]/90 hover:to-[#a855f7]/90 text-white font-semibold shadow-lg shadow-[#6366f1]/20 ${btnHover}`}
-                  onClick={handleGenerate}
-                  disabled={generating || enhancing || syncing}
-                >
-                  {syncing ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      同步英文稿…
-                    </>
-                  ) : generating ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      生成中 {taskStatus?.progress || 0}%
-                    </>
-                  ) : enhancing ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      等待分镜…
-                    </>
-                  ) : (
-                    <>
-                      <Film className="h-5 w-5" />
-                      生成视频
-                      <span className="ml-1 px-2 py-0.5 rounded-md bg-white/20 text-xs">{m?.credits} 积分</span>
-                    </>
-                  )}
-                </Button>
-              </div>
+              {/* 参数三芯片：与生成按钮分层，避免「小控件贴大按钮」失衡 */}
+              <VideoParamsBar
+                duration={duration}
+                resolution={resolution}
+                aspectRatio={aspectRatio}
+                onDurationChange={setDuration}
+                onResolutionChange={setResolution}
+                onAspectRatioChange={setAspectRatio}
+              />
+              <Button
+                size="lg"
+                className={`w-full h-14 text-base gap-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#6366f1]/90 hover:to-[#a855f7]/90 text-white font-semibold shadow-lg shadow-[#6366f1]/20 ${btnHover}`}
+                onClick={handleGenerate}
+                disabled={generating || enhancing || syncing}
+              >
+                {syncing ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    同步英文稿…
+                  </>
+                ) : generating ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    生成中 {taskStatus?.progress || 0}%
+                  </>
+                ) : enhancing ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    等待分镜…
+                  </>
+                ) : (
+                  <>
+                    <Film className="h-5 w-5" />
+                    生成 {duration}秒 · {resolution} 视频
+                    <span className="ml-1 px-2 py-0.5 rounded-md bg-white/20 text-xs">{m?.credits} 积分</span>
+                  </>
+                )}
+              </Button>
             </div>
           </div>
 
