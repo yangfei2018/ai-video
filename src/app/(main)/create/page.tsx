@@ -64,6 +64,8 @@ export default function CreatePage() {
   // 智能增强预览
   const [enhancing, setEnhancing] = useState(false);
   const [enhancedPrompt, setEnhancedPrompt] = useState<string | null>(null);
+  const [enhancedPromptZh, setEnhancedPromptZh] = useState<string | null>(null);
+  const [showZh, setShowZh] = useState(true); // 默认显示中文预览
   const [enhanceSource, setEnhanceSource] = useState<string | null>(null);
   // 模板进入
   const [template, setTemplate] = useState<TemplateInfo | null>(null);
@@ -119,6 +121,7 @@ export default function CreatePage() {
     setEnhancing(true);
     // 增强中先展开占位区，避免只有小图标在转、用户以为没反应
     setEnhancedPrompt("");
+    setEnhancedPromptZh(null);
     setEnhanceSource(null);
     const toastId = toast.loading("AI 导演正在编写分镜脚本，约需 5–15 秒…");
     try {
@@ -136,6 +139,8 @@ export default function CreatePage() {
         return;
       }
       setEnhancedPrompt(data.enhanced);
+      setEnhancedPromptZh(data.enhancedZh || null);
+      setShowZh(Boolean(data.enhancedZh));
       setEnhanceSource(data.source);
       if (data.source === "llm") {
         toast.success("脚本已就绪，点击「生成」将直接使用下方英文脚本", { id: toastId });
@@ -279,7 +284,7 @@ export default function CreatePage() {
             <div className="flex items-center gap-3 p-3 rounded-xl bg-card border border-white/5 hover:border-white/10 transition-colors">
               {[{ icon: Clock, value: duration, set: setDuration, items: ["3","5","10","15"], unit: "s" },
                 { icon: Grid3X3, value: aspectRatio, set: setAspectRatio, items: ["16:9","9:16","1:1","4:3"], unit: "" },
-                { icon: Monitor, value: resolution, set: setResolution, items: ["4K","2K","1080P","720P"], unit: "" },
+                { icon: Monitor, value: resolution, set: setResolution, items: ["4K","2K","1080P","720P","480P"], unit: "" },
               ].map((item, i) => (
                 <div key={i} className="flex items-center gap-2 flex-1">
                   <item.icon className="h-4 w-4 text-white/40 shrink-0" />
@@ -341,6 +346,7 @@ export default function CreatePage() {
                       // 原文改动后，旧增强脚本失效，避免误用过期脚本
                       if (enhancedPrompt !== null) {
                         setEnhancedPrompt(null);
+                        setEnhancedPromptZh(null);
                         setEnhanceSource(null);
                       }
                     }}
@@ -381,28 +387,47 @@ export default function CreatePage() {
                 )}
                 <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/5 bg-primary/5">
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-xs font-medium">最终生成脚本（下方内容会直接提交，可编辑）</span>
+                  <span className="text-xs font-medium">AI 导演分镜脚本：</span>
                   {!enhancing && (
                     <Badge className="text-[10px] px-1.5 py-0 bg-primary/20 text-primary border-0">
                       {enhanceSource === "llm" ? "AI 导演" : enhanceSource === "rules" ? "模板引擎" : "编写中"}
                     </Badge>
                   )}
+                  {enhancedPromptZh && (
+                    <button
+                      onClick={() => setShowZh(!showZh)}
+                      className={`text-[10px] px-1.5 py-0.5 rounded transition-colors ${
+                        showZh ? "bg-primary/30 text-primary" : "bg-white/10 text-white/50 hover:text-white/80"
+                      }`}>
+                      {showZh ? "中文预览" : "英文原文"}
+                    </button>
+                  )}
                   <button
                     disabled={enhancing}
-                    onClick={() => { setEnhancedPrompt(null); setEnhanceSource(null); }}
+                    onClick={() => { setEnhancedPrompt(null); setEnhancedPromptZh(null); setEnhanceSource(null); }}
                     className="ml-auto text-white/40 hover:text-white text-xs flex items-center gap-1 disabled:opacity-40">
                     <X className="h-3.5 w-3.5" />弃用
                   </button>
                 </div>
                 <div className="p-4">
                   <Textarea
-                    value={enhancedPrompt}
-                    onChange={e => setEnhancedPrompt(e.target.value)}
+                    value={showZh && enhancedPromptZh ? enhancedPromptZh : enhancedPrompt}
+                    onChange={e => {
+                      // 编辑中文不影响英文原文；编辑英文时同步更新
+                      if (showZh && enhancedPromptZh) {
+                        setEnhancedPromptZh(e.target.value);
+                      } else {
+                        setEnhancedPrompt(e.target.value);
+                      }
+                    }}
                     disabled={enhancing}
                     rows={8}
-                    placeholder="正在生成英文分镜脚本…"
+                    placeholder={showZh ? "正在生成中文预览…" : "正在生成英文分镜脚本…"}
                     className="border-0 bg-transparent resize-y p-0 text-sm text-white/80 placeholder:text-white/25 focus-visible:ring-0 min-h-[140px] disabled:opacity-60"
                   />
+                  {showZh && enhancedPromptZh && (
+                    <p className="text-[10px] text-white/30 mt-1">当前为中文预览（可编辑），实际生成将提交英文原版脚本</p>
+                  )}
                 </div>
               </div>
             )}
@@ -421,7 +446,7 @@ export default function CreatePage() {
             {/* Generate Button */}
             <div className="space-y-2">
               {enhancedPrompt?.trim() && !enhancing && (
-                <p className="text-xs text-primary/80 text-center">将使用下方增强脚本生成（不再二次改写）</p>
+                <p className="text-xs text-primary/80 text-center">将使用 AI 导演英文脚本生成（不再二次改写）</p>
               )}
               <Button size="lg"
                 className={`w-full h-14 text-base gap-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#6366f1]/90 hover:to-[#a855f7]/90 text-white font-semibold shadow-lg shadow-[#6366f1]/20 hover:shadow-xl hover:shadow-[#6366f1]/30 ${btnHover}`}

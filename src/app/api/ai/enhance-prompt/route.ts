@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       draft,
       enhanced: result.prompt,
+      enhancedZh: result.promptZh || null,
       source: result.source,
       fallbackReason: result.fallbackReason,
     });

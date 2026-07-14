@@ -14,6 +14,8 @@ export interface SmartEnhanceOptions extends EnhancePromptOptions {
 
 export interface SmartEnhanceResult {
   prompt: string;
+  /** 中文翻译（仅 source=llm 时有值），用于前端预览 */
+  promptZh?: string;
   /** llm = 豆包增强；rules = 规则引擎降级；raw = 未增强 */
   source: "llm" | "rules" | "raw";
   /** 降级为 rules 时的原因，便于排查 */
@@ -52,7 +54,7 @@ function buildSystemPrompt(opts: SmartEnhanceOptions, duration: number, aspectRa
       ? "5. The model will animate from a provided product photo as the first frame. Design motion that starts from that static photo; never describe a different product or change its appearance."
       : "5. Open with a scroll-stopping hook in the first 2 seconds.",
     `6. End with these style lines: [LIGHTING] ..., [COLOR GRADE] ..., [MUSIC] ..., then a final line: "Technical: ${aspectRatio} format, 24fps cinematic, same product across all scenes, smooth camera movements, no jump cuts."`,
-    "7. Output ONLY the final English prompt as plain text. No markdown, no headings, no explanations, no Chinese.",
+    "7. Output in TWO sections with NO markdown headers. First section starts with [EN] on its own line, then the full English prompt. Second section starts with [中文] on its own line, then a faithful Chinese translation (keep ALL camera movement terms and technical terms in their original English within the Chinese text). Do not add any other text before [EN] or after the Chinese section.",
   ].join("\n");
 }
 
@@ -80,6 +82,27 @@ function sanitizeLLMOutput(text: string): string {
 }
 
 /**
+ * 从 LLM 响应中提取英文和中文两部分。
+ * 格式: [EN]\n...english...\n[中文]\n...chinese...
+ */
+function parseBilingualOutput(text: string): { en: string; zh?: string } {
+  const sanitized = sanitizeLLMOutput(text);
+
+  // 尝试按 [EN] / [中文] 分割
+  const enMatch = sanitized.match(/\[EN\]\s*\n([\s\S]*?)(?:\n\[中文\]|$)/i);
+  const zhMatch = sanitized.match(/\[中文\]\s*\n([\s\S]*?)$/i);
+
+  if (enMatch?.[1]?.trim()) {
+    const en = enMatch[1].trim();
+    const zh = zhMatch?.[1]?.trim() || undefined;
+    return { en, zh };
+  }
+
+  // 回退：没有标记时整段当作英文
+  return { en: sanitized };
+}
+
+/**
  * 智能增强：优先 LLM，失败降级规则引擎。
  */
 export async function enhancePromptSmart(
@@ -101,13 +124,13 @@ export async function enhancePromptSmart(
           { role: "system", content: buildSystemPrompt(options, duration, aspectRatio) },
           { role: "user", content: buildUserMessage(trimmed, options) },
         ],
-        { temperature: 0.7, maxTokens: 1200, timeoutMs: 60000, retries: 1 }
+        { temperature: 0.7, maxTokens: 2400, timeoutMs: 60000, retries: 1 }
       );
-      const cleaned = sanitizeLLMOutput(text);
-      if (cleaned.length >= 50 && cleaned.length <= 4000) {
-        return { prompt: cleaned, source: "llm" };
+      const { en, zh } = parseBilingualOutput(text);
+      if (en.length >= 50 && en.length <= 4000) {
+        return { prompt: en, promptZh: zh, source: "llm" };
       }
-      fallbackReason = `LLM 输出长度异常（${cleaned.length} 字符）`;
+      fallbackReason = `LLM 输出长度异常（${en.length} 字符）`;
     } catch (e) {
       fallbackReason = e instanceof Error ? e.message : String(e);
     }
