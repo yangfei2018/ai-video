@@ -22,10 +22,12 @@ const candidates = process.argv[2]
   ? [process.argv[2]]
   : [
       process.env.ARK_LLM_MODEL,
-      "doubao-seed-1-6-250615",
-      "doubao-seed-1-6-flash-250615",
-      "doubao-1-5-pro-32k-250115",
-      "doubao-pro-32k-241215",
+      "doubao-seed-2-1-turbo",
+      "doubao-seed-2-1-pro",
+      "doubao-seed-2-0-pro",
+      "doubao-seed-2-0-lite",
+      "doubao-seed-2-0-mini",
+      "doubao-seed-1-8",
     ].filter(Boolean);
 
 for (const model of candidates) {

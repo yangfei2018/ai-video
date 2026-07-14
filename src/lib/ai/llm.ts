@@ -4,7 +4,8 @@
  */
 
 const ARK_API_BASE = process.env.ARK_API_BASE || "https://ark.cn-beijing.volces.com/api/v3";
-const DEFAULT_LLM_MODEL = process.env.ARK_LLM_MODEL || "doubao-seed-1-6-250615";
+// 不带版本日期后缀时方舟自动路由到最新版本；可用 ARK_LLM_MODEL 覆盖
+const DEFAULT_LLM_MODEL = process.env.ARK_LLM_MODEL || "doubao-seed-2-1-turbo";
 
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
