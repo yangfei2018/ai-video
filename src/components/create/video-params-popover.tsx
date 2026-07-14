@@ -1,37 +1,49 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Clock, Monitor, Ratio } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronUp, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const DURATIONS = ["5", "10", "15"];
 const RESOLUTIONS = ["480P", "720P", "1080P", "4K"];
 const RATIOS = [
-  { id: "9:16", hint: "竖屏", frame: "h-7 w-4" },
-  { id: "16:9", hint: "横屏", frame: "h-4 w-7" },
+  { id: "9:16", hint: "竖屏", frame: "h-6 w-3.5" },
+  { id: "16:9", hint: "横屏", frame: "h-3.5 w-6" },
   { id: "1:1", hint: "方形", frame: "h-5 w-5" },
-  { id: "4:3", hint: "经典", frame: "h-5 w-6" },
+  { id: "4:3", hint: "经典", frame: "h-4.5 w-5.5" },
 ];
 
-type PanelKind = "duration" | "resolution" | "ratio" | null;
+export interface CreateActionBarProps {
+  duration: string;
+  resolution: string;
+  aspectRatio: string;
+  credits?: number;
+  disabled?: boolean;
+  loadingLabel?: string | null;
+  onDurationChange: (v: string) => void;
+  onResolutionChange: (v: string) => void;
+  onAspectRatioChange: (v: string) => void;
+  onGenerate: () => void;
+}
 
-function ParamChip({
-  label,
-  value,
-  icon,
-  open,
-  onOpen,
-  onClose,
-  children,
-}: {
-  label: string;
-  value: string;
-  icon: ReactNode;
-  open: boolean;
-  onOpen: () => void;
-  onClose: () => void;
-  children: ReactNode;
-}) {
+/**
+ * 创作操作底栏：参数 + 生成并排同高。
+ * 参考可灵 / 即梦 / wocreate 底部工具条——控制区和 CTA 同一层级操作，
+ * 通过宽度分配和视觉权重拉开主次，而不是「小控件贴大按钮」。
+ */
+export function CreateActionBar({
+  duration,
+  resolution,
+  aspectRatio,
+  credits,
+  disabled,
+  loadingLabel,
+  onDurationChange,
+  onResolutionChange,
+  onAspectRatioChange,
+  onGenerate,
+}: CreateActionBarProps) {
+  const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -44,222 +56,199 @@ function ParamChip({
 
   const scheduleClose = () => {
     clearClose();
-    closeTimer.current = setTimeout(onClose, 180);
+    closeTimer.current = setTimeout(() => setOpen(false), 200);
   };
 
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) onClose();
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
-  }, [open, onClose]);
+  }, [open]);
 
   return (
-    <div
-      ref={wrapRef}
-      className="relative flex-1 min-w-0"
-      onMouseEnter={() => {
-        clearClose();
-        onOpen();
-      }}
-      onMouseLeave={scheduleClose}
-    >
-      <button
-        type="button"
-        onClick={() => (open ? onClose() : onOpen())}
-        className={cn(
-          "w-full h-[3.75rem] px-3 rounded-xl border text-left transition-all duration-200",
-          "flex items-center gap-2.5",
-          open
-            ? "border-primary/50 bg-primary/10 shadow-[0_0_0_1px_hsla(239,84%,67%,0.25)]"
-            : "border-white/10 bg-card/80 hover:border-white/20 hover:bg-card"
-        )}
-        aria-expanded={open}
-      >
-        <span
-          className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-            open ? "bg-primary/20 text-primary" : "bg-secondary text-muted-foreground"
-          )}
-        >
-          {icon}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[10px] uppercase tracking-wider text-muted-foreground leading-none mb-1">
-            {label}
-          </span>
-          <span className="block text-sm font-semibold text-foreground tabular-nums truncate">
-            {value}
-          </span>
-        </span>
-        <ChevronDown
-          className={cn(
-            "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
-            open && "rotate-180 text-primary"
-          )}
-        />
-      </button>
-
-      {open && (
+    <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-2 shadow-lg shadow-black/20">
+      <div className="flex items-stretch gap-2">
+        {/* 左侧：参数入口 —— 与按钮同高，占足宽度 */}
         <div
-          className="absolute bottom-[calc(100%+8px)] left-0 right-0 z-50 rounded-xl border border-white/10 bg-[#16171c] p-3 shadow-2xl shadow-black/50"
-          onMouseEnter={clearClose}
+          ref={wrapRef}
+          className="relative flex-[1.15] min-w-0"
+          onMouseEnter={() => {
+            clearClose();
+            setOpen(true);
+          }}
           onMouseLeave={scheduleClose}
         >
-          {children}
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            disabled={!!loadingLabel}
+            className={cn(
+              "w-full h-14 px-3.5 rounded-xl border transition-all duration-200",
+              "flex items-center gap-3 text-left",
+              open
+                ? "border-primary/45 bg-primary/15"
+                : "border-white/10 bg-black/25 hover:border-white/25 hover:bg-black/35",
+              loadingLabel && "opacity-60"
+            )}
+            aria-expanded={open}
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-primary">
+              <span className="relative flex h-4 w-4 items-center justify-center">
+                <span className="absolute inset-x-0 top-0.5 h-0.5 rounded-full bg-current" />
+                <span className="absolute inset-x-0.5 top-1/2 -translate-y-1/2 h-0.5 rounded-full bg-current opacity-70" />
+                <span className="absolute inset-x-1 bottom-0.5 h-0.5 rounded-full bg-current opacity-40" />
+              </span>
+            </span>
+
+            <span className="min-w-0 flex-1">
+              <span className="block text-[10px] text-muted-foreground leading-none mb-1.5">成片参数</span>
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                <span className="tabular-nums">{duration}s</span>
+                <span className="text-white/20 font-normal">·</span>
+                <span>{resolution}</span>
+                <span className="text-white/20 font-normal">·</span>
+                <span>{aspectRatio}</span>
+              </span>
+            </span>
+
+            <ChevronUp
+              className={cn(
+                "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
+                open ? "text-primary" : "rotate-180"
+              )}
+            />
+          </button>
+
+          {open && (
+            <div
+              className="absolute bottom-[calc(100%+10px)] left-0 z-50 w-[min(100vw-2rem,340px)] rounded-2xl border border-white/10 bg-[#14151a] p-4 shadow-2xl shadow-black/60"
+              onMouseEnter={clearClose}
+              onMouseLeave={scheduleClose}
+            >
+              <section className="mb-4">
+                <p className="text-[11px] font-medium text-muted-foreground mb-2">时长</p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {DURATIONS.map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => onDurationChange(opt)}
+                      className={cn(
+                        "rounded-lg py-2.5 text-sm font-semibold transition-all",
+                        duration === opt
+                          ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
+                          : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                      )}
+                    >
+                      {opt}s
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="mb-4">
+                <p className="text-[11px] font-medium text-muted-foreground mb-2">分辨率</p>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {RESOLUTIONS.map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => onResolutionChange(opt)}
+                      className={cn(
+                        "rounded-lg py-2.5 text-xs font-semibold transition-all",
+                        resolution === opt
+                          ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
+                          : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                      )}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section>
+                <p className="text-[11px] font-medium text-muted-foreground mb-2">比例</p>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {RATIOS.map((r) => {
+                    const active = aspectRatio === r.id;
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => onAspectRatioChange(r.id)}
+                        className={cn(
+                          "flex flex-col items-center gap-1.5 rounded-lg py-2.5 px-1 transition-all",
+                          active
+                            ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
+                            : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "rounded-[2px] border-2",
+                            active ? "border-primary-foreground/85" : "border-white/35",
+                            r.frame
+                          )}
+                        />
+                        <span className="text-[11px] font-semibold leading-none">{r.id}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+          )}
         </div>
-      )}
+
+        {/* 右侧：生成 —— 同高，略宽，主色更醒目 */}
+        <button
+          type="button"
+          onClick={onGenerate}
+          disabled={disabled}
+          className={cn(
+            "flex-[1.35] h-14 rounded-xl px-4 font-semibold text-white transition-all duration-200",
+            "bg-gradient-to-r from-[#6366f1] to-[#a855f7]",
+            "shadow-lg shadow-[#6366f1]/25 hover:shadow-[#6366f1]/40 hover:brightness-110",
+            "active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none",
+            "flex items-center justify-center gap-2"
+          )}
+        >
+          {loadingLabel ? (
+            <>
+              <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+              <span className="text-sm sm:text-base">{loadingLabel}</span>
+            </>
+          ) : (
+            <>
+              <Sparkles className="h-4 w-4 fill-white/20" />
+              <span className="text-sm sm:text-base">生成视频</span>
+              {typeof credits === "number" && (
+                <span className="ml-0.5 rounded-md bg-black/20 px-2 py-0.5 text-xs font-medium tabular-nums">
+                  {credits} 积分
+                </span>
+              )}
+            </>
+          )}
+        </button>
+      </div>
     </div>
   );
 }
 
-function OptionGrid({
-  options,
-  value,
-  onChange,
-  render,
-}: {
-  options: string[];
-  value: string;
-  onChange: (v: string) => void;
-  render?: (v: string) => string;
+/** 兼容旧导出名 */
+export function VideoParamsBar(props: Omit<CreateActionBarProps, "onGenerate" | "credits" | "disabled" | "loadingLabel"> & {
+  onGenerate?: () => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-1.5">
-      {options.map((opt) => {
-        const active = value === opt;
-        return (
-          <button
-            key={opt}
-            type="button"
-            onClick={() => onChange(opt)}
-            className={cn(
-              "rounded-lg px-3 py-2.5 text-sm font-medium transition-all",
-              active
-                ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
-                : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
-            )}
-          >
-            {render ? render(opt) : opt}
-          </button>
-        );
-      })}
-    </div>
+    <CreateActionBar
+      {...props}
+      onGenerate={props.onGenerate || (() => {})}
+    />
   );
 }
 
-export interface VideoParamsBarProps {
-  duration: string;
-  resolution: string;
-  aspectRatio: string;
-  onDurationChange: (v: string) => void;
-  onResolutionChange: (v: string) => void;
-  onAspectRatioChange: (v: string) => void;
-}
-
-/**
- * 创作参数条：三个等宽芯片（时长 / 分辨率 / 比例）
- * 借鉴 CapCut / Runway 的「参数一排 + CTA 单行」层级，
- * 悬停或点击弹出精简选择面板，避免小 pill 贴着大按钮的失衡感。
- */
-export function VideoParamsBar({
-  duration,
-  resolution,
-  aspectRatio,
-  onDurationChange,
-  onResolutionChange,
-  onAspectRatioChange,
-}: VideoParamsBarProps) {
-  const [open, setOpen] = useState<PanelKind>(null);
-
-  return (
-    <div className="grid grid-cols-3 gap-2">
-      <ParamChip
-        label="时长"
-        value={`${duration}s`}
-        icon={<Clock className="h-4 w-4" />}
-        open={open === "duration"}
-        onOpen={() => setOpen("duration")}
-        onClose={() => setOpen(null)}
-      >
-        <OptionGrid
-          options={DURATIONS}
-          value={duration}
-          onChange={(v) => {
-            onDurationChange(v);
-            setOpen(null);
-          }}
-          render={(v) => `${v} 秒`}
-        />
-      </ParamChip>
-
-      <ParamChip
-        label="分辨率"
-        value={resolution}
-        icon={<Monitor className="h-4 w-4" />}
-        open={open === "resolution"}
-        onOpen={() => setOpen("resolution")}
-        onClose={() => setOpen(null)}
-      >
-        <OptionGrid
-          options={RESOLUTIONS}
-          value={resolution}
-          onChange={(v) => {
-            onResolutionChange(v);
-            setOpen(null);
-          }}
-        />
-      </ParamChip>
-
-      <ParamChip
-        label="比例"
-        value={aspectRatio}
-        icon={<Ratio className="h-4 w-4" />}
-        open={open === "ratio"}
-        onOpen={() => setOpen("ratio")}
-        onClose={() => setOpen(null)}
-      >
-        <div className="grid grid-cols-2 gap-1.5">
-          {RATIOS.map((r) => {
-            const active = aspectRatio === r.id;
-            return (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => {
-                  onAspectRatioChange(r.id);
-                  setOpen(null);
-                }}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-left transition-all",
-                  active
-                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
-                    : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
-                )}
-              >
-                <span
-                  className={cn(
-                    "rounded-[2px] border-2 shrink-0",
-                    active ? "border-primary-foreground/80" : "border-white/35",
-                    r.frame
-                  )}
-                />
-                <span>
-                  <span className="block text-sm font-semibold leading-none">{r.id}</span>
-                  <span className={cn("block text-[10px] mt-1", active ? "text-primary-foreground/70" : "text-muted-foreground")}>
-                    {r.hint}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </ParamChip>
-    </div>
-  );
-}
-
-/** @deprecated 兼容旧导出名 */
 export const VideoParamsPopover = VideoParamsBar;
