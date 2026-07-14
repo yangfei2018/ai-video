@@ -1,8 +1,14 @@
 export type AIType = "text2video" | "image2video" | "text2image" | "image2image";
 
 export interface AIGenerateInput {
-  type: AIType; model: string; prompt?: string;
-  imageUrl?: string; duration?: number; aspectRatio?: string;
+  type: AIType;
+  model: string;
+  prompt?: string;
+  imageUrl?: string;
+  duration?: number;
+  aspectRatio?: string;
+  resolution?: string;
+  videoMode?: string;
 }
 
 export interface AIGenerateResult {

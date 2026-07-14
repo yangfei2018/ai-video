@@ -27,6 +27,27 @@ async function main() {
 
   // ========== 2. 模板数据 ==========
   console.log("2. 创建示例模板...");
+
+  // 精品分镜骨架：生成时经 scriptSkeleton 注入，LLM/规则引擎在骨架内替换商品细节
+  const skeletons: Record<string, string> = {
+    fashion:
+      "[HOOK - 2s] Quick flash-cut to golden-hour lifestyle scene, garment worn naturally. [SHOWCASE - 5s] Smooth 360 rotation on invisible mannequin, fabric flowing, multi-angle drape and fit. [DETAIL - 4s] Macro push-in on fabric weave and stitching, 3 zoom layers. [FINALE - 2s] Return to hero angle, gentle slow spin, light flare finish. Warm golden lighting, romantic color grade.",
+    beauty:
+      "[HOOK - 2s] Extreme macro of product texture, satisfying slow ASMR reveal. [SHOWCASE - 5s] Bottle on frosted glass with natural ingredients around, slow orbital rotation at 45 degrees. [DETAIL - 4s] Serum viscosity macro, absorption on skin, water droplet close-up. [FINALE - 2s] Hero angle with soft rim light glow, gentle spin to rest. Bright diffused 5600K lighting, warm glowing skin tones.",
+    food:
+      "[HOOK - 2s] Top-down overhead with steam rising, slow-motion pour with condensation. [SHOWCASE - 5s] Push-in over scattered ingredients, warm amber light. [DETAIL - 4s] Macro on texture: crust, melt, sizzle, cross-section reveal. [FINALE - 2s] Final plating shot with warm glow, gentle steam fade. Golden-hour lighting, appetizing warm color grade.",
+    "3c":
+      "[HOOK - 2s] Product descends with motion blur onto dark marble, dramatic lighting shift on impact. [SHOWCASE - 5s] Slow dolly-in to 45-degree orbital rotation, blue-white LED accents, metallic edges catching rim light. [DETAIL - 4s] Macro on aluminum grain, button detail, port precision. [FINALE - 2s] Blue accent light sweep across product, slow fade. Cool 5600K key light, high-contrast tech color grade.",
+    home:
+      "[HOOK - 2s] Before/after room transformation flash. [SHOWCASE - 5s] Slow dolly through styled cozy interior, product in natural context. [DETAIL - 4s] Macro on material texture and craftsmanship. [FINALE - 2s] Wide hero shot of finished space, warm light. Soft window lighting, Scandinavian clean color grade.",
+    sport:
+      "[HOOK - 2s] Dynamic whip pan onto athlete mid-motion wearing the product. [SHOWCASE - 5s] Slow-motion movement showing stretch and fit from multiple angles. [DETAIL - 4s] Macro on breathable fabric and seam detail. [FINALE - 2s] Confident hero pose at golden hour. Energetic natural lighting, vibrant color grade.",
+    "shoes-bags":
+      "[HOOK - 2s] Shoe drops into frame in slow motion, dust particles on impact. [SHOWCASE - 5s] 360 orbit on reflective surface, flex demonstration. [DETAIL - 4s] Macro on sole tech, mesh weave, logo stitching. [FINALE - 2s] Runner striding away at sunrise. Directional key light, athletic high-energy grade.",
+    "baby-pet":
+      "[HOOK - 2s] Adorable pet reaction close-up, ears perk up. [SHOWCASE - 5s] Product presented in bright cozy home, pet interacting naturally. [DETAIL - 4s] Macro on ingredients/material safety details. [FINALE - 2s] Happy pet with owner, warm heartfelt moment. Soft daylight, warm wholesome color grade.",
+  };
+
   const templateData = [
     { title: "夏季连衣裙展示", desc: "适用于服装类商品展示，AI 自动生成多角度展示视频", cat: "fashion", type: "商品展示", tags: ["女装", "夏季", "连衣裙"] },
     { title: "护肤品成分解析", desc: "美妆护肤产品知识科普类视频模板", cat: "beauty", type: "知识科普", tags: ["护肤", "成分", "科普"] },
@@ -55,7 +76,12 @@ async function main() {
         tags: t.tags,
         sortOrder: i,
         usageCount: Math.floor(Math.random() * 5000) + 100,
-        config: { type: t.type, duration: 15, aspectRatio: "9:16" },
+        config: {
+          type: t.type,
+          duration: 15,
+          aspectRatio: "9:16",
+          scriptSkeleton: skeletons[t.cat] || skeletons.fashion,
+        },
       },
     });
   }

@@ -1,13 +1,10 @@
 /**
  * TikTok 电商视频提示词引擎
  *
- * 基于 higgsfield-seedance2-jineng (675★) 的专业提示词模板
- * 集成 07-ecommerce-ad / 09-product-360 两个 Claude Code Skill
- *
+ * 基于 higgsfield-seedance2-jineng 的专业提示词模板
  * 架构：Hook(2s) → 产品展示(3-5s) → 细节推进(3-5s) → 场景融入(2-3s) → 收尾(2s)
  */
 
-// ========== 12 种 Hook（2秒开场抓注意力） ==========
 const HOOKS: Record<string, string> = {
   "product-drop": "Dark minimal background. Product descends with motion blur into frame, dramatic lighting shift on impact. Slow-motion landing",
   "texture-asmr": "Extreme macro close-up of product texture — fabric weave, metal grain, surface detail. Satisfying slow reveal, ASMR quality",
@@ -23,7 +20,6 @@ const HOOKS: Record<string, string> = {
   "creator-reaction": "Creator unboxes product, eyes light up, genuine surprise, brief gasp or silent 'wow' moment, authentic reaction",
 };
 
-// ========== 品类 × 完整广告模板（基于07-ecommerce-ad的5个Example） ==========
 interface AdTemplate {
   hook: string;
   showcase: string;
@@ -36,7 +32,6 @@ interface AdTemplate {
 }
 
 const AD_TEMPLATES: Record<string, AdTemplate> = {
-  // 时尚服饰
   fashion: {
     hook: HOOKS["lifestyle-flash"],
     showcase: "Smooth 360° rotation on invisible mannequin, fabric flowing gently, multi-angle views showing drape and fit. 6-8 second full rotation",
@@ -47,7 +42,6 @@ const AD_TEMPLATES: Record<string, AdTemplate> = {
     colorGrade: "Warm, romantic tones on lifestyle | Clean white for product shots | Slight warmth (3500K)",
     music: "Upbeat sophisticated 120 BPM trending audio",
   },
-  // 美妆护肤
   beauty: {
     hook: HOOKS["texture-asmr"],
     showcase: "Product centered on frosted glass, surrounded by natural ingredients. Slow orbital rotation, 45° angle. Dropper/spatula slow-motion application",
@@ -58,7 +52,6 @@ const AD_TEMPLATES: Record<string, AdTemplate> = {
     colorGrade: "Warm glowing skin tones | Bright golden bottle highlights | Clean white background",
     music: "Uplifting light 110 BPM wellness vibe",
   },
-  // 3C 数码
   electronics: {
     hook: HOOKS["product-drop"],
     showcase: "Product on dark marble surface. Slow dolly-in to 45° orbital rotation. Blue-white LED accent lighting. Metallic edges catching rim light",
@@ -69,7 +62,6 @@ const AD_TEMPLATES: Record<string, AdTemplate> = {
     colorGrade: "Cool tech-forward (blacks, blues, subtle whites) | High contrast | 99% sRGB accuracy",
     music: "Modern electronic 130 BPM trend-forward",
   },
-  // 食品饮料
   food: {
     hook: HOOKS["texture-asmr"],
     showcase: "Top-down overhead, slow push-in, steam rising, ingredients scattered. Warm amber lighting. Slow-motion pouring with condensation",
@@ -80,7 +72,6 @@ const AD_TEMPLATES: Record<string, AdTemplate> = {
     colorGrade: "Warm golden cozy tones (coffee browns, amber light) | Appetizing saturation | Rich blacks",
     music: "Acoustic warm 90 BPM morning vibes | ASMR pouring, sizzling sounds",
   },
-  // 珠宝配饰
   jewelry: {
     hook: HOOKS["product-drop"],
     showcase: "Product on black velvet in spotlight. Dramatic single hard light creating facet sparkle. Ultra-slow 360° rotation, 15+ seconds. Diamond fire catching light",
@@ -91,7 +82,6 @@ const AD_TEMPLATES: Record<string, AdTemplate> = {
     colorGrade: "Warm romantic on lifestyle | Cool dramatic on product | Black velvet surface",
     music: "Romantic piano/strings 80 BPM emotional score | Subtle sparkle sound",
   },
-  // 通用电商
   default: {
     hook: HOOKS["stop-scroll"],
     showcase: "Product centered on clean studio background. Smooth 360° rotation, 6-8 seconds. Key light from 45° top-left. Multi-angle showcase with pause at hero angle",
@@ -104,24 +94,37 @@ const AD_TEMPLATES: Record<string, AdTemplate> = {
   },
 };
 
+export interface EnhancePromptOptions {
+  aspectRatio?: string;
+  category?: string;
+  hook?: string;
+  /** 模板自带的精品镜头骨架，会优先拼入 */
+  scriptSkeleton?: string;
+  skipEnhance?: boolean;
+  /** 实际生成时长（秒），分镜段数按此裁剪 */
+  duration?: number;
+  /** 实际输出分辨率，写入 Technical 段 */
+  resolution?: string;
+}
+
 /** 品类检测 */
-function detectCategory(prompt: string): string {
+export function detectCategory(prompt: string): string {
   const rules: Record<string, string[]> = {
-    fashion: ["dress", "shirt", "skirt", "suit", "jacket", "pants", "shoe", "bag", "hat", "scarf", "连衣裙", "衬衫", "裤子", "鞋", "包", "帽子", "围巾", "穿搭", "ootd", "fashion", "clothing"],
+    fashion: ["dress", "shirt", "skirt", "suit", "jacket", "pants", "shoe", "bag", "hat", "scarf", "连衣裙", "衬衫", "裤子", "鞋", "包", "帽子", "围巾", "穿搭", "ootd", "fashion", "clothing", "卫衣"],
     beauty: ["makeup", "lipstick", "cream", "serum", "skincare", "口红", "护肤", "美妆", "精华", "面膜", "粉底", "beauty", "cosmetic", "香水", "perfume"],
-    electronics: ["phone", "earphone", "headphone", "watch", "camera", "laptop", "手机", "耳机", "手表", "电脑", "平板", "充电", "electronic", "gadget", "tech"],
+    electronics: ["phone", "earphone", "headphone", "watch", "camera", "laptop", "手机", "耳机", "手表", "电脑", "平板", "充电", "electronic", "gadget", "tech", "蓝牙"],
     food: ["food", "snack", "drink", "coffee", "tea", "cake", "零食", "饮料", "咖啡", "蛋糕", "面包", "食品", "餐饮", "美食", "料理"],
     jewelry: ["ring", "necklace", "bracelet", "diamond", "gold", "silver", "戒指", "项链", "手链", "钻石", "黄金", "珠宝", "jewelry", "jewellery", "gem"],
   };
   const lower = prompt.toLowerCase();
   for (const [cat, keywords] of Object.entries(rules)) {
-    if (keywords.some(k => lower.includes(k))) return cat;
+    if (keywords.some((k) => lower.includes(k))) return cat;
   }
   return "default";
 }
 
 /** 检测 Hook 类型 */
-function detectHook(prompt: string): string {
+export function detectHook(prompt: string): string {
   const rules: Record<string, string[]> = {
     "before-after": ["对比", "前后", "before", "after", "vs", "效果", "变化"],
     unboxing: ["开箱", "拆箱", "unboxing", "开盒"],
@@ -133,39 +136,145 @@ function detectHook(prompt: string): string {
   };
   const lower = prompt.toLowerCase();
   for (const [hook, keywords] of Object.entries(rules)) {
-    if (keywords.some(k => lower.includes(k))) return hook;
+    if (keywords.some((k) => lower.includes(k))) return hook;
   }
-  return "stop-scroll"; // 默认直接对话式开场
+  return "stop-scroll";
+}
+
+export interface SellPoints {
+  product: string;
+  benefits: string[];
+  rawSummary: string;
+}
+
+/**
+ * 从长描述中抽取卖点：不丢用户信息，再套五段结构。
+ * 优先取首句/首行作为商品主体，其余作利益点。
+ */
+export function extractSellPoints(text: string): SellPoints {
+  const normalized = text.replace(/\r\n/g, "\n").trim();
+  const parts = normalized
+    .split(/[\n；;。！!？?]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const product = (parts[0] || normalized).slice(0, 120);
+  const benefits = parts.slice(1, 6).map((b) => b.slice(0, 80));
+  if (benefits.length === 0 && normalized.length > product.length) {
+    benefits.push(normalized.slice(product.length).trim().slice(0, 200));
+  }
+
+  return {
+    product,
+    benefits: benefits.filter(Boolean),
+    rawSummary: [product, ...benefits].join(". ").slice(0, 400),
+  };
+}
+
+function technicalLine(aspectRatio: string, resolution?: string): string {
+  const res = resolution ? `${resolution} output` : "high definition output";
+  return `Technical: ${aspectRatio} format, 24fps cinematic, ${res}, same product across all scenes, smooth camera movements, no jump cuts. TikTok trending 2026 aesthetic.`;
+}
+
+/**
+ * 按实际生成时长裁剪分镜段数：
+ * - ≤6s：开场 + 展示（模型在极短时长内执行不了五段分镜）
+ * - 7–11s：开场 + 展示 + 收尾
+ * - ≥12s：完整五段式
+ */
+function buildSegments(
+  productLabel: string,
+  tpl: AdTemplate,
+  hook: string,
+  aspectRatio: string,
+  duration: number,
+  resolution?: string,
+  extraBenefits?: string[]
+): string {
+  const benefitLine =
+    extraBenefits && extraBenefits.length > 0
+      ? ` Key selling points to emphasize visually: ${extraBenefits.join("; ")}.`
+      : "";
+  const intro = `Generate a TikTok e-commerce ad video for "${productLabel}"${benefitLine ? `.${benefitLine.replace(/\.$/, "")}` : ""}`;
+  const style = [`[LIGHTING] ${tpl.lighting}`, `[COLOR GRADE] ${tpl.colorGrade}`, `[MUSIC] ${tpl.music}`];
+  const tech = technicalLine(aspectRatio, resolution).replace(/\.$/, "");
+
+  let shots: string[];
+  if (duration <= 6) {
+    const showcaseSec = Math.max(duration - 2, 2);
+    shots = [
+      `[OPENING HOOK - 2 seconds] ${hook}`,
+      `[PRODUCT SHOWCASE - ${showcaseSec} seconds] ${tpl.showcase}`,
+    ];
+  } else if (duration <= 11) {
+    const showcaseSec = Math.max(duration - 4, 4);
+    shots = [
+      `[OPENING HOOK - 2 seconds] ${hook}`,
+      `[PRODUCT SHOWCASE - ${showcaseSec} seconds] ${tpl.showcase}`,
+      `[FINALE - 2 seconds] ${tpl.finale}`,
+    ];
+  } else {
+    shots = [
+      `[OPENING HOOK - 2 seconds] ${hook}`,
+      `[PRODUCT SHOWCASE - 3-5 seconds] ${tpl.showcase}`,
+      `[DETAIL PROGRESSION - 3-5 seconds] ${tpl.detail}`,
+      `[LIFESTYLE CONTEXT - 2-3 seconds] ${tpl.lifestyle}`,
+      `[FINALE - 2 seconds] ${tpl.finale}`,
+    ];
+  }
+
+  return `${[intro, ...shots, ...style, tech].join(". ")}.`;
 }
 
 /**
  * TikTok 电商广告提示词生成
- * 基于 675★ Higgsfield skills 的专业模板
+ * - 短输入：品类模板分镜（段数按 duration 裁剪）
+ * - 长输入：先抽卖点，再套分镜（不再只加后缀）
+ * - aspectRatio / resolution 与 UI / API 实际参数对齐
  */
-export function enhancePrompt(userInput: string): string {
+export function enhancePrompt(userInput: string, options: EnhancePromptOptions = {}): string {
   const trimmed = userInput.trim();
+  if (!trimmed) return trimmed;
+  if (options.skipEnhance) return trimmed;
 
-  // 已写详细（>200字符），保留原样加 TikTok 电商后缀
-  if (trimmed.length > 200) {
-    return `TikTok e-commerce ad video: ${trimmed}. Vertical 9:16, trending TikTok aesthetic, same product across all scenes, 4K, 24fps cinematic.`;
-  }
-
-  const category = detectCategory(trimmed);
-  const hookType = detectHook(trimmed);
+  const aspectRatio = options.aspectRatio || "9:16";
+  const duration = options.duration || 10;
+  const category = options.category || detectCategory(trimmed);
+  const hookType = options.hook || detectHook(trimmed);
   const tpl = AD_TEMPLATES[category] || AD_TEMPLATES.default;
   const hook = HOOKS[hookType] || tpl.hook;
 
-  // 组装完整广告脚本
-  return [
-    `Generate a TikTok e-commerce ad video for "${trimmed}" on Seedance 2.0.`,
-    `[OPENING HOOK - 2 seconds] ${hook}`,
-    `[PRODUCT SHOWCASE - 3-5 seconds] ${tpl.showcase}`,
-    `[DETAIL PROGRESSION - 3-5 seconds] ${tpl.detail}`,
-    `[LIFESTYLE CONTEXT - 2-3 seconds] ${tpl.lifestyle}`,
-    `[FINALE - 2 seconds] ${tpl.finale}`,
-    `[LIGHTING] ${tpl.lighting}`,
-    `[COLOR GRADE] ${tpl.colorGrade}`,
-    `[MUSIC] ${tpl.music}`,
-    `Technical: 9:16 vertical format, 24fps cinematic, 1080p, same product across all scenes, smooth camera movements, no jump cuts. TikTok trending 2026 aesthetic.`,
-  ].join(". ");
+  if (options.scriptSkeleton?.trim()) {
+    const sell = extractSellPoints(trimmed);
+    return [
+      options.scriptSkeleton.trim(),
+      `Product focus: "${sell.rawSummary}".`,
+      technicalLine(aspectRatio, options.resolution),
+    ].join(" ");
+  }
+
+  // 长描述：抽卖点再套分镜，避免 >200 字只加劣质后缀
+  if (trimmed.length > 200) {
+    const sell = extractSellPoints(trimmed);
+    return buildSegments(sell.product, tpl, hook, aspectRatio, duration, options.resolution, sell.benefits);
+  }
+
+  return buildSegments(trimmed, tpl, hook, aspectRatio, duration, options.resolution);
+}
+
+/** 智能生成：把中文卖点扩成可读草稿（供 UI 预填，仍由 enhancePrompt 最终结构） */
+export function draftSmartPrompt(userInput: string, options: EnhancePromptOptions = {}): string {
+  const category = options.category || detectCategory(userInput);
+  const sell = extractSellPoints(userInput || "商品展示");
+  const categoryLabel: Record<string, string> = {
+    fashion: "时尚服饰",
+    beauty: "美妆护肤",
+    electronics: "3C数码",
+    food: "食品饮料",
+    jewelry: "珠宝配饰",
+    default: "电商商品",
+  };
+  const benefits =
+    sell.benefits.length > 0 ? sell.benefits.join("、") : "高品质、值得购买";
+  return `${categoryLabel[category] || "电商商品"}推广：${sell.product}。核心卖点：${benefits}。适合竖屏短视频带货。`;
 }

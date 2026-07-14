@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Upload, Image, Type, Play, Loader2, XCircle, Clock, Grid3X3, Monitor, Wand2, Dices, Film, History } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Upload, Image, Type, Play, Loader2, XCircle, Clock, Grid3X3, Monitor, Wand2, Dices, Film, History, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -9,12 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 
 const models = [
-  { id: "seedance-2.0", name: "Seedance 2.0", credits: 15, desc: "最新旗舰 · 多模态音视频" },
+  { id: "seedance-2.0", name: "Seedance 2.0", credits: 15, desc: "最新旗舰 · 多模态音视频 · 推荐" },
   { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", credits: 12, desc: "加速版 · 快至30秒" },
   { id: "seedance-2.0-mini", name: "Seedance 2.0 Mini", credits: 8, desc: "轻量版 · 极致性价比" },
   { id: "seedance-1.5-pro", name: "Seedance 1.5 Pro", credits: 10, desc: "支持有声视频" },
   { id: "seedance-1.0-pro", name: "Seedance 1.0 Pro", credits: 6, desc: "经典旗舰" },
-  { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", credits: 4, desc: "快速生成 · 推荐" },
+  { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", credits: 4, desc: "快速生成" },
   { id: "seedance-1.0-lite-t2v", name: "Seedance 1.0 Lite (文生视频)", credits: 2, desc: "轻量文生" },
   { id: "seedance-1.0-lite-i2v", name: "Seedance 1.0 Lite (图生视频)", credits: 2, desc: "轻量图生" },
 ];
@@ -26,12 +26,24 @@ const videoModes = [
 ];
 
 const suggestions = [
-  { label: "超现实主义", prompt: "超现实主义风格，大象在天空中飞翔，梦幻氛围，柔和光线，电影质感", icon: "🦄" },
-  { label: "城市延时", prompt: "延时摄影，城市夜景天际线，车流灯光流动，电影级画面", icon: "🌃" },
-  { label: "中国风剪纸", prompt: "剪纸艺术风格，中国传统节日，红灯笼，传统建筑，喜庆氛围", icon: "🏮" },
-  { label: "竞速大片", prompt: "电影质感，保时捷911山间飞驰，无人机航拍，金色日落时分", icon: "🏎️" },
-  { label: "森林精灵", prompt: "鲜艳色彩，可爱小生物探索魔法森林，皮克斯动画风格，4K高清", icon: "🐾" },
+  { label: "夏季连衣裙", prompt: "夏季碎花连衣裙，轻薄透气雪纺面料，收腰显瘦，适合海边度假", icon: "👗" },
+  { label: "精华液", prompt: "玻尿酸补水精华液，质地清爽易吸收，敏感肌可用，7天见效", icon: "✨" },
+  { label: "蓝牙耳机", prompt: "主动降噪蓝牙耳机，40小时长续航，金属机身质感，运动防汗", icon: "🎧" },
+  { label: "手工曲奇", prompt: "黄油手工曲奇礼盒，酥脆浓香，进口原料，节日送礼首选", icon: "🍪" },
+  { label: "轻奢项链", prompt: "S925纯银锁骨链，锆石镶嵌，精致小众设计，日常通勤百搭", icon: "💎" },
 ];
+
+interface UploadedImage {
+  preview: string;
+  url: string | null;
+  uploading: boolean;
+}
+
+interface TemplateInfo {
+  id: string;
+  title: string;
+  scriptSkeleton?: string;
+}
 
 // 通用 hover+press 样式
 const btnHover = "transition-all duration-200 active:scale-[0.97]";
@@ -40,36 +52,114 @@ const cardHover = "transition-all duration-200 hover:-translate-y-0.5 hover:shad
 export default function CreatePage() {
   const [mode, setMode] = useState("text2video");
   const [prompt, setPrompt] = useState("");
-  const [imageFiles, setImageFiles] = useState<File[]>([]);
-  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-  const [selectedModel, setSelectedModel] = useState("seedance-1.0-pro-fast");
+  const [images, setImages] = useState<UploadedImage[]>([]);
+  const [selectedModel, setSelectedModel] = useState("seedance-2.0");
   const [videoMode, setVideoMode] = useState("standard");
-  const [duration, setDuration] = useState("5");
-  const [aspectRatio, setAspectRatio] = useState("16:9");
-  const [resolution, setResolution] = useState("4K");
+  const [duration, setDuration] = useState("10");
+  const [aspectRatio, setAspectRatio] = useState("9:16");
+  const [resolution, setResolution] = useState("1080P");
   const [generating, setGenerating] = useState(false);
   const [taskStatus, setTaskStatus] = useState<any>(null);
   const [charCount, setCharCount] = useState(0);
+  // 智能增强预览
+  const [enhancing, setEnhancing] = useState(false);
+  const [enhancedPrompt, setEnhancedPrompt] = useState<string | null>(null);
+  const [enhanceSource, setEnhanceSource] = useState<string | null>(null);
+  // 模板进入
+  const [template, setTemplate] = useState<TemplateInfo | null>(null);
+
+  useEffect(() => {
+    const templateId = new URLSearchParams(window.location.search).get("template");
+    if (!templateId) return;
+    fetch(`/api/templates/${templateId}`)
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(({ data }) => {
+        const cfg = data.config || {};
+        setTemplate({ id: data.id, title: data.title, scriptSkeleton: cfg.scriptSkeleton });
+        if (cfg.duration) setDuration(String(cfg.duration));
+        if (cfg.aspectRatio) setAspectRatio(cfg.aspectRatio);
+        if (data.description) { setPrompt(data.description); setCharCount(data.description.length); }
+        toast.success(`已应用模板「${data.title}」`);
+      })
+      .catch(() => toast.error("模板加载失败"));
+  }, []);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
-    setImageFiles(prev => [...prev, ...files]);
-    files.forEach(f => {
-      const reader = new FileReader();
-      reader.onload = () => setImagePreviews(prev => [...prev, reader.result as string]);
-      reader.readAsDataURL(f);
+    e.target.value = "";
+    files.forEach(f => uploadImage(f));
+  };
+
+  const uploadImage = async (file: File) => {
+    const preview = URL.createObjectURL(file);
+    setImages(prev => [...prev, { preview, url: null, uploading: true }]);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "上传失败");
+      setImages(prev => prev.map(img => (img.preview === preview ? { ...img, url: data.url, uploading: false } : img)));
+    } catch (err: any) {
+      setImages(prev => prev.filter(img => img.preview !== preview));
+      toast.error(err?.message || "图片上传失败");
+    }
+  };
+
+  const removeImage = (index: number) => {
+    setImages(prev => {
+      URL.revokeObjectURL(prev[index]?.preview);
+      return prev.filter((_, i) => i !== index);
     });
+  };
+
+  const handleEnhance = async () => {
+    if (!prompt.trim()) { toast.error("请先输入商品描述"); return; }
+    setEnhancing(true);
+    try {
+      const res = await fetch("/api/ai/enhance-prompt", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt, aspectRatio, duration: parseInt(duration), resolution,
+          hasImage: mode === "image2video" && images.length > 0,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { toast.error(data.error || "增强失败"); return; }
+      setEnhancedPrompt(data.enhanced);
+      setEnhanceSource(data.source);
+      toast.success(data.source === "llm" ? "AI 导演脚本已生成，可编辑后再生成" : "已生成模板脚本（AI 增强暂不可用）");
+    } catch { toast.error("网络错误"); }
+    finally { setEnhancing(false); }
   };
 
   const handleGenerate = async () => {
     if (mode === "text2video" && !prompt.trim()) { toast.error("请输入视频描述"); return; }
-    if (mode === "image2video" && imageFiles.length === 0) { toast.error("请上传素材图片"); return; }
+    if (mode === "image2video") {
+      if (images.length === 0) { toast.error("请上传素材图片"); return; }
+      if (images.some(img => img.uploading)) { toast.error("图片上传中，请稍候"); return; }
+      if (!images[0].url) { toast.error("图片上传失败，请重新上传"); return; }
+    }
     setGenerating(true); setTaskStatus({ status: "pending", progress: 0 });
     try {
+      // 用户已确认增强脚本时直接提交该脚本，skipEnhance 避免二次包装
+      const useEnhanced = Boolean(enhancedPrompt?.trim());
       const res = await fetch("/api/ai/generate", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: mode, model: selectedModel, prompt: prompt || null, imageUrl: imagePreviews[0] || null, duration: parseInt(duration), aspectRatio, resolution }),
+        body: JSON.stringify({
+          type: mode,
+          model: selectedModel,
+          prompt: useEnhanced ? enhancedPrompt : (prompt || null),
+          skipEnhance: useEnhanced,
+          imageUrl: mode === "image2video" ? images[0]?.url || null : null,
+          duration: parseInt(duration),
+          aspectRatio,
+          resolution,
+          videoMode,
+          templateId: template?.id || null,
+          scriptSkeleton: template?.scriptSkeleton || undefined,
+        }),
       });
       if (!res.ok) { toast.error((await res.json()).error || "生成失败"); setGenerating(false); return; }
       pollTaskStatus((await res.json()).taskId);
@@ -106,6 +196,14 @@ export default function CreatePage() {
             <a href="/dashboard/generations"><History className="h-3.5 w-3.5" />我的视频</a>
           </Button>
         </div>
+
+        {template && (
+          <div className="flex items-center gap-2 mb-4 px-4 py-2.5 rounded-xl bg-primary/10 border border-primary/20 text-sm">
+            <Sparkles className="h-4 w-4 text-primary shrink-0" />
+            <span>已应用模板：<span className="font-medium">{template.title}</span>，生成时将复用其精品分镜骨架</span>
+            <button onClick={() => setTemplate(null)} className="ml-auto text-white/40 hover:text-white"><X className="h-4 w-4" /></button>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
           {/* ============ Left: Configuration ============ */}
@@ -187,16 +285,18 @@ export default function CreatePage() {
             <div className="bg-card border border-white/5 hover:border-white/10 rounded-xl overflow-hidden transition-colors">
               {mode === "image2video" && (
                 <div className="p-4 border-b border-white/5">
-                  {imagePreviews.length > 0 ? (
+                  {images.length > 0 ? (
                     <div className="flex gap-2 flex-wrap">
-                      {imagePreviews.map((src, i) => (
-                        <div key={i} className="relative">
-                          <img src={src} alt="" className="h-20 rounded-lg" />
+                      {images.map((img, i) => (
+                        <div key={img.preview} className="relative">
+                          <img src={img.preview} alt="" className={`h-20 rounded-lg ${img.uploading ? "opacity-50" : ""}`} />
+                          {img.uploading && (
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <Loader2 className="h-5 w-5 animate-spin text-white" />
+                            </div>
+                          )}
                           <button
-                            onClick={() => {
-                              setImageFiles(prev => prev.filter((_, idx) => idx !== i));
-                              setImagePreviews(prev => prev.filter((_, idx) => idx !== i));
-                            }}
+                            onClick={() => removeImage(i)}
                             className={`absolute -top-2 -right-2 p-0.5 rounded-full bg-destructive text-white hover:bg-destructive/80 ${btnHover}`}>
                             <XCircle className="h-3.5 w-3.5" />
                           </button>
@@ -209,7 +309,7 @@ export default function CreatePage() {
                     </div>
                   ) : (
                     <label className={`flex items-center gap-2 text-sm text-white/50 hover:text-white cursor-pointer transition-colors ${btnHover}`}>
-                      <Upload className="h-4 w-4" />点击上传图片（可批量选择）
+                      <Upload className="h-4 w-4" />点击上传商品图（白底、主体居中效果最佳）
                       <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
                     </label>
                   )}
@@ -218,7 +318,7 @@ export default function CreatePage() {
               <div className="p-4">
                 <div className="relative">
                   <Textarea
-                    placeholder="描述你想要的视频内容..."
+                    placeholder="描述你的商品和卖点，如：夏季碎花连衣裙，轻薄透气，收腰显瘦..."
                     value={prompt}
                     onChange={e => { setPrompt(e.target.value); setCharCount(e.target.value.length); }}
                     rows={4} maxLength={2000}
@@ -228,8 +328,9 @@ export default function CreatePage() {
                 </div>
                 {/* Toolbar */}
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
-                  <button className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/10 ${btnHover}`}>
-                    <Wand2 className="h-3 w-3" />智能生成
+                  <button onClick={handleEnhance} disabled={enhancing}
+                    className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/10 disabled:opacity-50 ${btnHover}`}>
+                    {enhancing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}智能增强
                   </button>
                   <button onClick={() => {
                     const s = suggestions[Math.floor(Math.random() * suggestions.length)];
@@ -240,6 +341,31 @@ export default function CreatePage() {
                 </div>
               </div>
             </div>
+
+            {/* Enhanced Prompt Preview */}
+            {enhancedPrompt !== null && (
+              <div className="bg-card border border-primary/30 rounded-xl overflow-hidden">
+                <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/5 bg-primary/5">
+                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                  <span className="text-xs font-medium">增强脚本预览（可编辑，生成时将使用此脚本）</span>
+                  <Badge className="text-[10px] px-1.5 py-0 bg-primary/20 text-primary border-0">
+                    {enhanceSource === "llm" ? "AI 导演" : "模板引擎"}
+                  </Badge>
+                  <button onClick={() => { setEnhancedPrompt(null); setEnhanceSource(null); }}
+                    className="ml-auto text-white/40 hover:text-white text-xs flex items-center gap-1">
+                    <X className="h-3.5 w-3.5" />弃用
+                  </button>
+                </div>
+                <div className="p-4">
+                  <Textarea
+                    value={enhancedPrompt}
+                    onChange={e => setEnhancedPrompt(e.target.value)}
+                    rows={8}
+                    className="border-0 bg-transparent resize-y p-0 text-sm text-white/80 placeholder:text-white/25 focus-visible:ring-0 min-h-[140px]"
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Suggestion Chips */}
             <div className="flex flex-wrap gap-2">

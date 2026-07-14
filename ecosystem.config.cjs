@@ -21,12 +21,8 @@ module.exports = {
       cwd: "/opt/ai-video",
       instances: 1,
       exec_mode: "fork",
-      env: {
-        NODE_ENV: "production",
-        SEEDANCE_API_KEY: "c97a8dc4-10a6-4a3c-9002-6095fc026331",
-        REDIS_URL: "redis://localhost:6379",
-        DATABASE_URL: "postgresql://ai_video:ai_video_2024@localhost:5432/ai_video",
-      },
+      // 密钥不入库：Worker 启动时自动加载项目根目录 .env
+      env: { NODE_ENV: "production" },
       error_file: "/opt/ai-video/logs/worker-error.log",
       out_file: "/opt/ai-video/logs/worker-out.log",
       log_date_format: "YYYY-MM-DD HH:mm:ss Z",
