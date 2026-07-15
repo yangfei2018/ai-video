@@ -95,18 +95,20 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "积分不足" }, { status: 402 });
       }
 
-      const [generation] = await prisma.$transaction([
-        prisma.aIGeneration.create({
-          data: {
-            userId: session.user.id,
-            templateId: templateId || null,
-            type,
-            modelId: resolved.model,
-            inputConfig,
-            creditsCost: mc.creditsPerTask,
-            status: "pending",
-          },
-        }),
+      // 先创建生成记录，拿到 ID 后再关联消费记录
+      const generation = await prisma.aIGeneration.create({
+        data: {
+          userId: session.user.id,
+          templateId: templateId || null,
+          type,
+          modelId: resolved.model,
+          inputConfig,
+          creditsCost: mc.creditsPerTask,
+          status: "pending",
+        },
+      });
+
+      await prisma.$transaction([
         prisma.userCredits.update({
           where: { userId: session.user.id },
           data: { balance: { decrement: mc.creditsPerTask }, totalSpent: { increment: mc.creditsPerTask } },
@@ -117,6 +119,7 @@ export async function POST(req: NextRequest) {
             type: "spend",
             amount: -mc.creditsPerTask,
             source: "AI-" + mc.name,
+            referenceId: generation.id,
           },
         }),
       ]);
