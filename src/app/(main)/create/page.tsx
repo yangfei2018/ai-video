@@ -590,9 +590,9 @@ export default function CreatePage() {
           </>
         }
         right={
-          <div className="flex h-full flex-col p-5">
+          <div className="mx-auto flex h-full w-full max-w-3xl flex-col p-6">
             <div className="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#161618]">
-              <div className="relative flex aspect-video items-center justify-center bg-gradient-to-br from-[#1a1a1e] to-[#0c0c0e]">
+              <div className="relative flex aspect-video max-h-[420px] items-center justify-center bg-gradient-to-br from-[#1a1a1e] to-[#0c0c0e]">
                 {taskStatus?.status === "completed" && taskStatus.videoUrl ? (
                   <video src={taskStatus.videoUrl} controls className="h-full w-full object-contain" />
                 ) : generating ? (
