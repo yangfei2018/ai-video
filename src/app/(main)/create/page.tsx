@@ -429,10 +429,10 @@ export default function CreatePage() {
               })}
             </div>
 
-            {/* 模型 — wocreate 风格卡片选择器 */}
+            {/* 模型 — wocreate pill 风格 */}
             <div>
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 block">AI 模型</label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {models.map((x) => {
                   const sel = selectedModel === x.id;
                   return (
@@ -440,26 +440,14 @@ export default function CreatePage() {
                       key={x.id}
                       onClick={() => setSelectedModel(x.id)}
                       className={cn(
-                        "relative text-left p-3 rounded-xl border transition-all duration-200",
-                        cardHover,
+                        "relative px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200",
                         sel
-                          ? "border-[#6366f1]/60 bg-gradient-to-br from-[#6366f1]/10 to-[#a855f7]/10 shadow-[0_0_16px_rgba(99,102,241,0.15)]"
-                          : "border-white/5 hover:border-white/15 bg-card"
+                          ? "bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] text-white shadow-[0_0_12px_rgba(99,102,241,0.3)]"
+                          : "bg-white/5 text-white/50 hover:text-white/80 hover:bg-white/10 border border-white/5"
                       )}
                     >
-                      {x.id === "seedance-2.0" && (
-                        <span className="absolute -top-1.5 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white">
-                          推荐
-                        </span>
-                      )}
-                      <div className={cn("text-sm font-semibold", sel && "text-[#a78bfa]")}>{x.name}</div>
-                      <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight">{x.desc}</div>
-                      <div className={cn(
-                        "text-[10px] mt-1.5 font-medium",
-                        sel ? "text-[#a78bfa]" : "text-primary/70"
-                      )}>
-                        {x.credits} 积分/次
-                      </div>
+                      {x.name}
+                      <span className={cn("ml-1.5", sel ? "text-white/70" : "text-white/25")}>{x.credits}积分</span>
                     </button>
                   );
                 })}
