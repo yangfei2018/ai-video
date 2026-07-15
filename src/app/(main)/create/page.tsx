@@ -429,25 +429,41 @@ export default function CreatePage() {
               })}
             </div>
 
-            {/* 模型 */}
+            {/* 模型 — wocreate 风格卡片选择器 */}
             <div>
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 block">AI 模型</label>
-              <Select value={selectedModel} onValueChange={(v) => v && setSelectedModel(v)}>
-                <SelectTrigger className="h-12 bg-card border-white/5 rounded-xl text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {models.map((x) => (
-                    <SelectItem key={x.id} value={x.id}>
-                      <span className="flex items-center gap-3">
-                        <span>{x.name}</span>
-                        <span className="text-xs text-muted-foreground">{x.desc}</span>
-                        <Badge className="text-[10px] px-1.5 py-0 bg-primary/20 text-primary border-0 ml-auto">{x.credits}积分</Badge>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="grid grid-cols-2 gap-2">
+                {models.map((x) => {
+                  const sel = selectedModel === x.id;
+                  return (
+                    <button
+                      key={x.id}
+                      onClick={() => setSelectedModel(x.id)}
+                      className={cn(
+                        "relative text-left p-3 rounded-xl border transition-all duration-200",
+                        cardHover,
+                        sel
+                          ? "border-[#6366f1]/60 bg-gradient-to-br from-[#6366f1]/10 to-[#a855f7]/10 shadow-[0_0_16px_rgba(99,102,241,0.15)]"
+                          : "border-white/5 hover:border-white/15 bg-card"
+                      )}
+                    >
+                      {x.id === "seedance-2.0" && (
+                        <span className="absolute -top-1.5 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white">
+                          推荐
+                        </span>
+                      )}
+                      <div className={cn("text-sm font-semibold", sel && "text-[#a78bfa]")}>{x.name}</div>
+                      <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight">{x.desc}</div>
+                      <div className={cn(
+                        "text-[10px] mt-1.5 font-medium",
+                        sel ? "text-[#a78bfa]" : "text-primary/70"
+                      )}>
+                        {x.credits} 积分/次
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* 描述 / 上传 */}
