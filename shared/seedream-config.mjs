@@ -4,7 +4,7 @@ export const SEEDREAM_API_BASE =
   process.env.ARK_API_BASE || process.env.SEEDANCE_API_BASE || "https://ark.cn-beijing.volces.com/api/v3";
 
 export const SEEDREAM_MODEL_MAP = {
-  "seedream-5.0-pro": process.env.SEEDREAM_MODEL_50 || "doubao-seedream-5-0-pro-251215",
+  "seedream-5.0-pro": process.env.SEEDREAM_MODEL_50 || "doubao-seedream-5-0-pro-260628",
   "seedream-5.0": process.env.SEEDREAM_MODEL_50_FREE || "doubao-seedream-5-0-260128",
   "seedream-4.5": process.env.SEEDREAM_MODEL_45 || "doubao-seedream-4-5-251128",
   "seedream-4.0": process.env.SEEDREAM_MODEL || "doubao-seedream-4-0-250828",
