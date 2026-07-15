@@ -8,18 +8,32 @@ import {
   X,
   Download,
   Plus,
+  Trash2,
+  CheckSquare,
+  Square,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { ImageToolbar } from "@/components/create/image-params-popover";
-import { CreateModeTabs } from "@/components/create/create-mode-tabs";
+import { ModelPicker } from "@/components/create/model-picker";
+import { CreateShell, CreateTypeTabs } from "@/components/create/create-shell";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
 
 const IMAGE_MODELS = [
-  { id: "seedream-5.0-pro", name: "Seedream 5.0 Pro", credits: 4, desc: "最新旗舰 · 画质最佳" },
-  { id: "seedream-5.0", name: "Seedream 5.0", credits: 0, desc: "免费额度 · 每日限量" },
-  { id: "seedream-4.5", name: "Seedream 4.5", credits: 3, desc: "更高画质" },
-  { id: "seedream-4.0", name: "Seedream 4.0", credits: 2, desc: "电商主图推荐" },
-  { id: "gpt-image-2", name: "GPT Image 2", credits: 8, desc: "需聚合 API" },
+  { id: "seedream-5.0-pro", name: "Seedream 5.0 Pro", credits: 4, desc: "最新旗舰 · 画质最佳", badge: "5" },
+  { id: "seedream-5.0", name: "Seedream 5.0", credits: 0, desc: "免费额度 · 每日限量", badge: "5" },
+  { id: "seedream-4.5", name: "Seedream 4.5", credits: 3, desc: "更高画质", badge: "4" },
+  { id: "seedream-4.0", name: "Seedream 4.0", credits: 2, desc: "电商主图推荐", badge: "4" },
+  { id: "gpt-image-2", name: "GPT Image 2", credits: 8, desc: "需聚合 API", badge: "G" },
 ];
 
 const SUGGESTIONS = [
@@ -41,6 +55,10 @@ interface HistoryItem {
   inputConfig?: { prompt?: string; imageUrls?: string[] };
 }
 
+function mediaUrl(h: HistoryItem) {
+  return h.outputImageUrl || h.thumbnailUrl || null;
+}
+
 export default function CreateImagePage() {
   const [mode, setMode] = useState<"text2image" | "image2image">("text2image");
   const [prompt, setPrompt] = useState("");
@@ -55,6 +73,12 @@ export default function CreateImagePage() {
   const [enhancing, setEnhancing] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [preview, setPreview] = useState<HistoryItem | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [batchDeleting, setBatchDeleting] = useState(false);
+  const [batchDownloading, setBatchDownloading] = useState(false);
+  const [showBatchDelete, setShowBatchDelete] = useState(false);
+  const [deleteOne, setDeleteOne] = useState<HistoryItem | null>(null);
+  const [deletingOne, setDeletingOne] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -83,8 +107,8 @@ export default function CreateImagePage() {
   }, [refPreview]);
 
   const uploadRef = async (file: File) => {
-    const preview = URL.createObjectURL(file);
-    setRefPreview(preview);
+    const previewUrl = URL.createObjectURL(file);
+    setRefPreview(previewUrl);
     setRefUrl(null);
     setUploading(true);
     try {
@@ -235,47 +259,114 @@ export default function CreateImagePage() {
     }
   };
 
-  const completed = history.filter((h) => h.status === "completed" && (h.outputImageUrl || h.thumbnailUrl));
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const allSelected = history.length > 0 && history.every((h) => selectedIds.has(h.id));
+  const someSelected = selectedIds.size > 0;
+
+  const toggleSelectAll = () => {
+    if (allSelected) setSelectedIds(new Set());
+    else setSelectedIds(new Set(history.map((h) => h.id)));
+  };
+
+  const handleDeleteOne = async () => {
+    if (!deleteOne) return;
+    setDeletingOne(true);
+    try {
+      const res = await fetch(`/api/ai/task/${deleteOne.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "删除失败");
+      }
+      setHistory((prev) => prev.filter((h) => h.id !== deleteOne.id));
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(deleteOne.id);
+        return next;
+      });
+      if (preview?.id === deleteOne.id) setPreview(null);
+      toast.success("已删除");
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "删除失败");
+    } finally {
+      setDeletingOne(false);
+      setDeleteOne(null);
+    }
+  };
+
+  const handleBatchDelete = async () => {
+    setBatchDeleting(true);
+    const ids = Array.from(selectedIds);
+    try {
+      const res = await fetch("/api/ai/tasks", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "批量删除失败");
+      setHistory((prev) => prev.filter((h) => !selectedIds.has(h.id)));
+      if (preview && selectedIds.has(preview.id)) setPreview(null);
+      toast.success(`已删除 ${data.count || ids.length} 条`);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "批量删除失败");
+    } finally {
+      setBatchDeleting(false);
+      setSelectedIds(new Set());
+      setShowBatchDelete(false);
+    }
+  };
+
+  const handleBatchDownload = async () => {
+    setBatchDownloading(true);
+    const items = history.filter((h) => selectedIds.has(h.id) && mediaUrl(h));
+    let nOk = 0;
+    for (const h of items) {
+      const url = mediaUrl(h)!;
+      try {
+        await downloadImage(url, h.id);
+        nOk++;
+        await new Promise((r) => setTimeout(r, 400));
+      } catch {
+        /* continue */
+      }
+    }
+    toast.success(`已触发 ${nOk} 个下载`);
+    setSelectedIds(new Set());
+    setBatchDownloading(false);
+  };
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] flex-col bg-[#0c0c0e]">
-      <div className="flex min-h-0 flex-1">
-        {/* 左侧控制栏 —— 对标 wocreate 输入区 */}
-        <aside className="flex w-full max-w-[400px] shrink-0 flex-col border-r border-white/[0.06] bg-[#111113]">
-          <div className="px-5 pt-5 pb-3">
-            <CreateModeTabs active="image" />
-            <h1 className="mt-3 text-[22px] font-semibold tracking-tight text-white">图片创作</h1>
-            <p className="mt-1 text-xs text-white/40">文生图 / 图生图 · 电商主图与详情图</p>
-          </div>
+    <>
+      <CreateShell
+        active="image"
+        title="图片创作"
+        subtitle="文生图 / 图生图 · 电商主图与详情图"
+        left={
+          <>
+            <CreateTypeTabs
+              value={mode}
+              onChange={setMode}
+              options={[
+                { id: "text2image", label: "文生图" },
+                { id: "image2image", label: "图生图" },
+              ]}
+            />
 
-          {/* 模式切换 */}
-          <div className="px-5 pb-3">
-            <div className="inline-flex rounded-lg bg-white/[0.04] p-0.5">
-              {(
-                [
-                  { id: "text2image", label: "文生图" },
-                  { id: "image2image", label: "图生图" },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setMode(tab.id)}
-                  className={cn(
-                    "rounded-md px-3.5 py-1.5 text-sm transition",
-                    mode === tab.id
-                      ? "bg-white/[0.1] font-medium text-white shadow-sm"
-                      : "text-white/45 hover:text-white/75"
-                  )}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
+            <ModelPicker
+              value={model}
+              models={IMAGE_MODELS}
+              onChange={setModel}
+              disabled={generating}
+            />
 
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pb-4">
-            {/* 参考图 */}
             {mode === "image2image" && (
               <div>
                 <input
@@ -327,13 +418,12 @@ export default function CreateImagePage() {
               </div>
             )}
 
-            {/* 提示词卡片 */}
-            <div className="relative flex min-h-[220px] flex-1 flex-col rounded-2xl border border-white/[0.07] bg-[#18181b]">
+            <div className="relative flex min-h-[200px] flex-1 flex-col rounded-2xl border border-white/[0.07] bg-[#18181b]">
               <textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="描述你想要的商品图：品类、材质、光影、背景、构图…"
-                className="min-h-[160px] flex-1 resize-none bg-transparent px-4 pb-12 pt-3.5 text-sm leading-relaxed text-white/90 placeholder:text-white/30 outline-none"
+                className="min-h-[150px] flex-1 resize-none bg-transparent px-4 pb-12 pt-3.5 text-sm leading-relaxed text-white/90 placeholder:text-white/30 outline-none"
               />
               <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
                 <span className="text-[11px] tabular-nums text-white/25">{prompt.length}</span>
@@ -343,17 +433,12 @@ export default function CreateImagePage() {
                   onClick={handleEnhance}
                   className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-indigo-300 transition hover:bg-indigo-500/15 disabled:opacity-40"
                 >
-                  {enhancing ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <Wand2 className="h-3 w-3" />
-                  )}
+                  {enhancing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
                   AI 润色
                 </button>
               </div>
             </div>
 
-            {/* 快捷提示 */}
             <div className="flex flex-wrap gap-1.5">
               {SUGGESTIONS.map((s) => (
                 <button
@@ -366,40 +451,72 @@ export default function CreateImagePage() {
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* 底栏参数 */}
-          <div className="border-t border-white/[0.06] px-4 py-3">
-            <ImageToolbar
-              model={model}
-              models={IMAGE_MODELS}
-              sizeTier={sizeTier}
-              aspectRatio={aspectRatio}
-              n={n}
-              credits={credits}
-              disabled={uploading}
-              loading={generating}
-              onModelChange={setModel}
-              onSizeTierChange={setSizeTier}
-              onAspectRatioChange={setAspectRatio}
-              onNChange={setN}
-              onGenerate={handleGenerate}
-            />
-          </div>
-        </aside>
-
-        {/* 右侧结果区 */}
-        <main className="relative flex min-w-0 flex-1 flex-col bg-[#0c0c0e]">
-          <div className="flex items-center justify-between border-b border-white/[0.05] px-6 py-3">
-            <span className="text-sm text-white/50">
-              生成历史
-              {completed.length > 0 && (
-                <span className="ml-1.5 text-white/30">· {completed.length}</span>
+          </>
+        }
+        footer={
+          <ImageToolbar
+            sizeTier={sizeTier}
+            aspectRatio={aspectRatio}
+            n={n}
+            credits={credits}
+            disabled={uploading}
+            loading={generating}
+            onSizeTierChange={setSizeTier}
+            onAspectRatioChange={setAspectRatio}
+            onNChange={setN}
+            onGenerate={handleGenerate}
+          />
+        }
+        rightHeader={
+          <>
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-white/50">
+                生成历史
+                {history.length > 0 && <span className="ml-1.5 text-white/30">· {history.length}</span>}
+              </span>
+              {history.length > 0 && (
+                <button
+                  type="button"
+                  onClick={toggleSelectAll}
+                  className="inline-flex items-center gap-1 text-xs text-white/40 hover:text-white/70"
+                >
+                  {allSelected ? (
+                    <CheckSquare className="h-3.5 w-3.5 text-indigo-400" />
+                  ) : (
+                    <Square className="h-3.5 w-3.5" />
+                  )}
+                  全选
+                </button>
               )}
-            </span>
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            </div>
+            {someSelected && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-indigo-300">已选 {selectedIds.size}</span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1 border-white/10"
+                  disabled={batchDownloading}
+                  onClick={handleBatchDownload}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {batchDownloading ? "下载中…" : "下载"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  className="h-8 gap-1"
+                  onClick={() => setShowBatchDelete(true)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  删除
+                </Button>
+              </div>
+            )}
+          </>
+        }
+        right={
+          <div className="p-5">
             {history.length === 0 ? (
               <div className="flex h-full min-h-[360px] flex-col items-center justify-center text-center">
                 <div className="mb-4 grid grid-cols-2 gap-1.5 opacity-60">
@@ -416,52 +533,101 @@ export default function CreateImagePage() {
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                 {history.map((h) => {
-                  const url = h.outputImageUrl || h.thumbnailUrl;
+                  const url = mediaUrl(h);
                   const pending = h.status === "pending" || h.status === "processing";
+                  const checked = selectedIds.has(h.id);
                   return (
-                    <button
+                    <div
                       key={h.id}
-                      type="button"
-                      onClick={() => url && setPreview(h)}
-                      className="group relative aspect-square overflow-hidden rounded-xl bg-[#161618] ring-1 ring-white/[0.06] transition hover:ring-indigo-400/40"
-                    >
-                      {url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={url}
-                          alt=""
-                          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-white/25">
-                          {pending ? (
-                            <Loader2 className="h-6 w-6 animate-spin text-indigo-400/80" />
-                          ) : (
-                            <ImageIcon className="h-6 w-6" />
-                          )}
-                        </div>
+                      className={cn(
+                        "group relative aspect-square overflow-hidden rounded-xl bg-[#161618] ring-1 transition",
+                        checked ? "ring-indigo-400/60" : "ring-white/[0.06] hover:ring-indigo-400/35"
                       )}
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleSelect(h.id);
+                        }}
+                        className="absolute left-2 top-2 z-10 rounded bg-black/55 p-0.5 opacity-70 transition group-hover:opacity-100"
+                      >
+                        {checked ? (
+                          <CheckSquare className="h-4 w-4 text-indigo-400" />
+                        ) : (
+                          <Square className="h-4 w-4 text-white/70" />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="absolute inset-0"
+                        onClick={() => url && setPreview(h)}
+                      >
+                        {url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={url}
+                            alt=""
+                            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-white/25">
+                            {pending ? (
+                              <Loader2 className="h-6 w-6 animate-spin text-indigo-400/80" />
+                            ) : (
+                              <ImageIcon className="h-6 w-6" />
+                            )}
+                          </div>
+                        )}
+                      </button>
+
                       {pending && (
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-1.5 text-center text-[10px] text-white/70">
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-1.5 text-center text-[10px] text-white/70">
                           {h.progress || 0}%
                         </div>
                       )}
                       {h.status === "failed" && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/55 text-xs text-red-300">
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/55 text-xs text-red-300">
                           失败
                         </div>
                       )}
-                    </button>
+
+                      {/* 单条操作 */}
+                      <div className="absolute bottom-2 right-2 z-10 flex gap-1 opacity-0 transition group-hover:opacity-100">
+                        {url && (
+                          <button
+                            type="button"
+                            className="rounded-md bg-black/70 p-1.5 text-white/80 ring-1 ring-white/10 hover:text-white"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              downloadImage(url, h.id);
+                            }}
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="rounded-md bg-black/70 p-1.5 text-white/80 ring-1 ring-white/10 hover:text-red-300"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleteOne(h);
+                          }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
                   );
                 })}
               </div>
             )}
           </div>
-        </main>
-      </div>
+        }
+      />
 
-      {/* 预览 */}
-      {preview?.outputImageUrl && (
+      {preview && mediaUrl(preview) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6 backdrop-blur-sm"
           onClick={() => setPreview(null)}
@@ -471,19 +637,26 @@ export default function CreateImagePage() {
             onClick={(e) => e.stopPropagation()}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={preview.outputImageUrl}
-              alt=""
-              className="max-h-[72vh] w-full object-contain"
-            />
+            <img src={mediaUrl(preview)!} alt="" className="max-h-[72vh] w-full object-contain" />
             <div className="flex items-center justify-end gap-2 border-t border-white/[0.06] px-4 py-3">
               <button
                 type="button"
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-white/70 ring-1 ring-white/10 hover:bg-white/5"
-                onClick={() => downloadImage(preview.outputImageUrl!, preview.id)}
+                onClick={() => downloadImage(mediaUrl(preview)!, preview.id)}
               >
                 <Download className="h-3.5 w-3.5" />
                 下载
+              </button>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-red-300/90 ring-1 ring-white/10 hover:bg-red-500/10"
+                onClick={() => {
+                  setDeleteOne(preview);
+                  setPreview(null);
+                }}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                删除
               </button>
               <button
                 type="button"
@@ -496,6 +669,38 @@ export default function CreateImagePage() {
           </div>
         </div>
       )}
-    </div>
+
+      <Dialog open={!!deleteOne} onOpenChange={(o) => !o && setDeleteOne(null)}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>确认删除</DialogTitle>
+            <DialogDescription>将永久删除该图片记录，无法撤销。</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline">取消</Button>} />
+            <Button variant="destructive" onClick={handleDeleteOne} disabled={deletingOne}>
+              {deletingOne ? "删除中…" : "确认删除"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showBatchDelete} onOpenChange={setShowBatchDelete}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>批量删除</DialogTitle>
+            <DialogDescription>
+              确认删除选中的 {selectedIds.size} 条记录？此操作无法撤销。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline">取消</Button>} />
+            <Button variant="destructive" onClick={handleBatchDelete} disabled={batchDeleting}>
+              {batchDeleting ? "删除中…" : `确认删除 ${selectedIds.size} 条`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

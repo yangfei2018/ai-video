@@ -2,26 +2,26 @@
 
 import { useEffect, useState } from "react";
 import {
-  Upload, Image, Type, Play, Loader2, XCircle,
-  Wand2, Dices, Film, History, Sparkles, X, Check, ChevronDown, ChevronUp,
+  Upload, Play, Loader2, XCircle,
+  Wand2, Dices, History, Sparkles, X, Check, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { CreateActionBar } from "@/components/create/video-params-popover";
-import { CreateModeTabs } from "@/components/create/create-mode-tabs";
+import { ModelPicker } from "@/components/create/model-picker";
+import { CreateShell, CreateTypeTabs } from "@/components/create/create-shell";
 
 const models = [
-  { id: "seedance-2.0", name: "Seedance 2.0", credits: 15, desc: "最新旗舰 · 多模态音视频 · 推荐" },
-  { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", credits: 12, desc: "加速版 · 快至30秒" },
-  { id: "seedance-2.0-mini", name: "Seedance 2.0 Mini", credits: 8, desc: "轻量版 · 极致性价比" },
-  { id: "seedance-1.0-pro", name: "Seedance 1.0 Pro", credits: 6, desc: "经典旗舰" },
-  { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", credits: 4, desc: "快速生成" },
-  { id: "seedance-1.0-lite-t2v", name: "Seedance 1.0 Lite (文生视频)", credits: 2, desc: "轻量文生" },
-  { id: "seedance-1.0-lite-i2v", name: "Seedance 1.0 Lite (图生视频)", credits: 2, desc: "轻量图生" },
+  { id: "seedance-2.0", name: "Seedance 2.0", credits: 15, desc: "最新旗舰 · 多模态音视频 · 推荐", badge: "2" },
+  { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", credits: 12, desc: "加速版 · 快至30秒", badge: "F" },
+  { id: "seedance-2.0-mini", name: "Seedance 2.0 Mini", credits: 8, desc: "轻量版 · 极致性价比", badge: "M" },
+  { id: "seedance-1.0-pro", name: "Seedance 1.0 Pro", credits: 6, desc: "经典旗舰", badge: "1" },
+  { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", credits: 4, desc: "快速生成", badge: "1" },
+  { id: "seedance-1.0-lite-t2v", name: "Seedance 1.0 Lite (文生视频)", credits: 2, desc: "轻量文生", badge: "L" },
+  { id: "seedance-1.0-lite-i2v", name: "Seedance 1.0 Lite (图生视频)", credits: 2, desc: "轻量图生", badge: "L" },
 ];
 
 const suggestions = [
@@ -320,7 +320,7 @@ export default function CreatePage() {
   })();
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       {/* 设计分镜蒙层：保留 1–3 分钟预期，配色回归站点紫系 */}
       {enhancing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm px-4">
@@ -377,206 +377,156 @@ export default function CreatePage() {
         </div>
       )}
 
-      <div className="mx-auto max-w-[1400px] px-6 py-8">
-        <CreateModeTabs active="video" />
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold mb-1">AI 视频创作</h1>
-            <p className="text-sm text-muted-foreground">输入卖点 → AI 写分镜 → 一键成片</p>
-          </div>
-          <Button variant="outline" size="sm" className={`gap-1.5 border-white/10 ${btnHover}`} asChild>
-            <a href="/dashboard/generations">
-              <History className="h-3.5 w-3.5" />
-              我的视频
-            </a>
-          </Button>
-        </div>
+      <CreateShell
+        active="video"
+        title="视频创作"
+        subtitle="输入卖点 → AI 写分镜 → 一键成片"
+        left={
+          <>
+            <CreateTypeTabs
+              value={mode as "text2video" | "image2video"}
+              onChange={setMode}
+              options={[
+                { id: "text2video", label: "文生视频" },
+                { id: "image2video", label: "图生视频" },
+              ]}
+            />
 
-        {template && (
-          <div className="flex items-center gap-2 mb-4 px-4 py-2.5 rounded-xl bg-primary/10 border border-primary/20 text-sm">
-            <Sparkles className="h-4 w-4 text-primary shrink-0" />
-            <span>
-              已应用模板：<span className="font-medium">{template.title}</span>
-            </span>
-            <button onClick={() => setTemplate(null)} className="ml-auto text-muted-foreground hover:text-foreground">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
+            <ModelPicker
+              value={selectedModel}
+              models={models}
+              onChange={setSelectedModel}
+              disabled={generating || enhancing}
+            />
 
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-          {/* 左侧配置 */}
-          <div className="lg:col-span-3 space-y-5">
-            {/* 文生 / 图生 */}
-            <div className="flex gap-0.5 p-1 rounded-xl bg-secondary w-fit">
-              {[
-                { id: "text2video", label: "文生视频", icon: Type },
-                { id: "image2video", label: "图生视频", icon: Image },
-              ].map((tab) => {
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setMode(tab.id)}
-                    className={cn(
-                      "flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium",
-                      btnHover,
-                      mode === tab.id ? "bg-card text-white shadow-sm" : "text-white/50 hover:text-white/80 hover:bg-white/5"
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* 模型 — wocreate pill 风格 */}
-            <div>
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 block">AI 模型</label>
-              <div className="flex flex-wrap gap-1.5">
-                {models.map((x) => {
-                  const sel = selectedModel === x.id;
-                  return (
-                    <button
-                      key={x.id}
-                      onClick={() => setSelectedModel(x.id)}
-                      className={cn(
-                        "relative px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200",
-                        sel
-                          ? "bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] text-white shadow-[0_0_12px_rgba(99,102,241,0.3)]"
-                          : "bg-white/5 text-white/50 hover:text-white/80 hover:bg-white/10 border border-white/5"
-                      )}
-                    >
-                      {x.name}
-                      <span className={cn("ml-1.5", sel ? "text-white/70" : "text-white/25")}>{x.credits}积分</span>
-                    </button>
-                  );
-                })}
+            {template && (
+              <div className="flex items-center gap-2 rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-3 py-2 text-sm">
+                <Sparkles className="h-4 w-4 shrink-0 text-indigo-300" />
+                <span className="text-white/80">
+                  模板：<span className="font-medium text-white">{template.title}</span>
+                </span>
+                <button type="button" onClick={() => setTemplate(null)} className="ml-auto text-white/40 hover:text-white">
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-            </div>
+            )}
 
-            {/* 描述 / 上传 */}
-            <div className="bg-card border border-white/5 rounded-xl overflow-hidden">
-              {mode === "image2video" && (
-                <div className="p-4 border-b border-white/5">
-                  {images.length > 0 ? (
-                    <div className="flex gap-2 flex-wrap">
-                      {images.map((img, i) => (
-                        <div key={img.preview} className="relative">
-                          <img src={img.preview} alt="" className={cn("h-20 rounded-lg", img.uploading && "opacity-50")} />
-                          {img.uploading && (
-                            <div className="absolute inset-0 flex items-center justify-center">
-                              <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                            </div>
-                          )}
-                          <button
-                            onClick={() => removeImage(i)}
-                            className={`absolute -top-2 -right-2 p-0.5 rounded-full bg-destructive text-white ${btnHover}`}
-                          >
-                            <XCircle className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ))}
-                      <label className={`flex items-center justify-center h-20 w-20 rounded-lg border-2 border-dashed border-white/10 text-white/30 hover:border-white/20 cursor-pointer ${btnHover}`}>
-                        <Upload className="h-5 w-5" />
-                        <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
-                      </label>
-                    </div>
-                  ) : (
-                    <label className={`flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground cursor-pointer ${btnHover}`}>
-                      <Upload className="h-4 w-4" />
-                      点击上传商品图（白底、主体居中效果最佳）
+            {mode === "image2video" && (
+              <div>
+                {images.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {images.map((img, i) => (
+                      <div key={img.preview} className="relative">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={img.preview} alt="" className={cn("h-20 w-20 rounded-xl object-cover ring-1 ring-white/10", img.uploading && "opacity-50")} />
+                        {img.uploading && (
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <Loader2 className="h-5 w-5 animate-spin text-indigo-300" />
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeImage(i)}
+                          className="absolute -right-1.5 -top-1.5 rounded-full bg-[#1a1a1e] p-0.5 ring-1 ring-white/15"
+                        >
+                          <XCircle className="h-3.5 w-3.5 text-white/70" />
+                        </button>
+                      </div>
+                    ))}
+                    <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-xl border border-dashed border-white/12 text-white/35 hover:border-white/25 hover:text-white/60">
+                      <Upload className="h-5 w-5" />
                       <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
                     </label>
+                  </div>
+                ) : (
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/12 bg-white/[0.02] px-3 py-4 text-sm text-white/40 hover:border-white/25 hover:text-white/65">
+                    <Upload className="h-4 w-4" />
+                    上传商品图（白底、主体居中效果最佳）
+                    <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
+                  </label>
+                )}
+              </div>
+            )}
+
+            <div className="relative flex min-h-[180px] flex-1 flex-col rounded-2xl border border-white/[0.07] bg-[#18181b]">
+              <Textarea
+                placeholder="描述商品和卖点，例如：夏季碎花连衣裙，轻薄透气，收腰显瘦…"
+                value={prompt}
+                onChange={(e) => {
+                  setPrompt(e.target.value);
+                  setCharCount(e.target.value.length);
+                  if (hasScript) clearScripts();
+                }}
+                maxLength={2000}
+                className="min-h-[120px] flex-1 resize-none border-0 bg-transparent px-4 pb-14 pt-3.5 text-sm leading-relaxed text-white/90 placeholder:text-white/30 focus-visible:ring-0"
+              />
+              <div className="absolute bottom-2.5 left-3 right-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleEnhance}
+                  disabled={enhancing || generating || syncing}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition",
+                    prompt.trim()
+                      ? "bg-indigo-500/20 text-indigo-200 hover:bg-indigo-500/30"
+                      : "text-white/30"
                   )}
-                </div>
-              )}
-              <div className="p-4">
-                <Textarea
-                  placeholder="描述商品和卖点，例如：夏季碎花连衣裙，轻薄透气，收腰显瘦…"
-                  value={prompt}
-                  onChange={(e) => {
-                    setPrompt(e.target.value);
-                    setCharCount(e.target.value.length);
-                    if (hasScript) clearScripts();
+                >
+                  {enhancing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+                  {enhancing ? "设计中…" : "AI 设计分镜"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const s = suggestions[Math.floor(Math.random() * suggestions.length)];
+                    setPrompt(s.prompt);
+                    setCharCount(s.prompt.length);
+                    clearScripts();
                   }}
-                  rows={4}
-                  maxLength={2000}
-                  className="border-0 bg-transparent resize-none p-0 text-base placeholder:text-white/25 focus-visible:ring-0 min-h-[100px]"
-                />
-                <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
-                  {/* 主操作：智能增强 — 有输入时渐变高亮 */}
-                  <button
-                    onClick={handleEnhance}
-                    disabled={enhancing || generating || syncing}
-                    className={cn(
-                      "flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all duration-300",
-                      btnHover,
-                      enhancing
-                        ? "bg-gradient-to-r from-[#6366f1]/30 to-[#a855f7]/30 text-white cursor-wait shadow-[0_0_20px_rgba(99,102,241,0.25)]"
-                        : prompt.trim()
-                          ? "bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white shadow-[0_0_24px_rgba(99,102,241,0.35)] hover:shadow-[0_0_36px_rgba(168,85,247,0.5)] hover:brightness-110"
-                          : "bg-white/5 text-white/25"
-                    )}
-                  >
-                    {enhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
-                    {enhancing ? "设计中…" : "AI 设计分镜"}
-                  </button>
-                  {/* 辅助：随机灵感 */}
-                  <button
-                    onClick={() => {
-                      const s = suggestions[Math.floor(Math.random() * suggestions.length)];
-                      setPrompt(s.prompt);
-                      setCharCount(s.prompt.length);
-                      clearScripts();
-                    }}
-                    className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/10 ${btnHover} ml-auto`}
-                  >
-                    <Dices className="h-3 w-3" />
-                    随机灵感
-                  </button>
-                  <span className="text-xs text-white/25">{charCount}/2000</span>
-                </div>
+                  className="ml-auto inline-flex items-center gap-1 text-xs text-white/35 hover:text-white/70"
+                >
+                  <Dices className="h-3 w-3" />
+                  随机
+                </button>
+                <span className="text-[11px] tabular-nums text-white/25">{charCount}/2000</span>
               </div>
             </div>
 
-            {/* 中文分镜 */}
             {hasScript && (
-              <div className="rounded-xl border border-primary/25 bg-card overflow-hidden">
-                <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/5 bg-primary/5">
-                  <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-xs font-medium">分镜脚本（中文可编辑）</span>
-                  <Badge className="text-[10px] px-1.5 py-0 bg-primary/20 text-primary border-0">
+              <div className="overflow-hidden rounded-xl border border-indigo-400/25 bg-[#18181b]">
+                <div className="flex items-center gap-2 border-b border-white/[0.06] bg-indigo-500/10 px-3 py-2">
+                  <Sparkles className="h-3.5 w-3.5 text-indigo-300" />
+                  <span className="text-xs font-medium text-white/80">分镜脚本</span>
+                  <Badge className="border-0 bg-indigo-500/20 px-1.5 py-0 text-[10px] text-indigo-200">
                     {enhanceSource === "llm" ? "AI 导演" : "模板引擎"}
                   </Badge>
-                  {zhDirty && <Badge className="text-[10px] border-0 bg-amber-500/20 text-amber-300">已修改 · 生成前同步英文</Badge>}
-                  <button onClick={clearScripts} className="ml-auto text-muted-foreground hover:text-foreground text-xs flex items-center gap-1">
+                  {zhDirty && (
+                    <Badge className="border-0 bg-amber-500/20 px-1.5 py-0 text-[10px] text-amber-300">已修改</Badge>
+                  )}
+                  <button type="button" onClick={clearScripts} className="ml-auto text-white/40 hover:text-white">
                     <X className="h-3.5 w-3.5" />
-                    弃用
                   </button>
                 </div>
-                <div className="p-4">
+                <div className="p-3">
                   <Textarea
                     value={chineseScript || ""}
                     onChange={(e) => {
                       setChineseScript(e.target.value);
                       setZhDirty(true);
                     }}
-                    rows={8}
-                    className="border-0 bg-transparent resize-y p-0 text-sm leading-relaxed focus-visible:ring-0 min-h-[140px]"
+                    rows={6}
+                    className="min-h-[100px] resize-y border-0 bg-transparent p-0 text-sm leading-relaxed text-white/85 focus-visible:ring-0"
                   />
-                  <p className="text-[11px] text-muted-foreground mt-2">展示中文稿；生成时自动转为英文提交模型。</p>
                   <button
                     type="button"
                     onClick={() => setShowEnglish((v) => !v)}
-                    className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+                    className="mt-2 flex items-center gap-1 text-[11px] text-white/40 hover:text-white/70"
                   >
                     {showEnglish ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                    {showEnglish ? "收起英文投稿稿" : "查看英文投稿稿（只读）"}
+                    {showEnglish ? "收起英文稿" : "查看英文稿"}
                   </button>
                   {showEnglish && (
-                    <pre className="mt-2 max-h-40 overflow-auto rounded-lg bg-secondary/50 p-3 text-[11px] text-muted-foreground whitespace-pre-wrap">
+                    <pre className="mt-2 max-h-32 overflow-auto rounded-lg bg-black/30 p-2.5 text-[11px] whitespace-pre-wrap text-white/45">
                       {englishScript}
                     </pre>
                   )}
@@ -584,116 +534,113 @@ export default function CreatePage() {
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {suggestions.map((s, i) => (
                 <button
                   key={i}
+                  type="button"
                   onClick={() => {
                     setPrompt(s.prompt);
                     setCharCount(s.prompt.length);
                     clearScripts();
                   }}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg bg-card border border-white/5 text-xs text-white/60 hover:text-white hover:border-white/20 ${btnHover}`}
+                  className="rounded-full px-2.5 py-1 text-[11px] text-white/40 ring-1 ring-white/[0.08] transition hover:bg-white/[0.05] hover:text-white/70"
                 >
-                  <span>{s.icon}</span>
-                  <span className="max-w-[120px] truncate">{s.label}</span>
+                  {s.label}
                 </button>
               ))}
             </div>
-
-            <div className="space-y-2">
-              {hasScript && !enhancing && (
-                <p className="text-xs text-primary/80 text-center">
-                  {zhDirty ? "将先把中文改动同步为英文，再提交生成" : "将使用 AI 分镜英文稿生成"}
-                </p>
-              )}
-              <CreateActionBar
-                duration={duration}
-                resolution={resolution}
-                aspectRatio={aspectRatio}
-                credits={m?.credits}
-                disabled={generating || enhancing || syncing}
-                loadingLabel={
-                  syncing
-                    ? "同步英文稿…"
-                    : generating
-                      ? `生成中 ${taskStatus?.progress || 0}%`
-                      : enhancing
-                        ? "等待分镜…"
-                        : null
-                }
-                onDurationChange={setDuration}
-                onResolutionChange={setResolution}
-                onAspectRatioChange={setAspectRatio}
-                onGenerate={handleGenerate}
-              />
-            </div>
+          </>
+        }
+        footer={
+          <div className="space-y-2">
+            {hasScript && !enhancing && (
+              <p className="text-center text-[11px] text-indigo-300/80">
+                {zhDirty ? "将先同步中文改动为英文，再提交" : "将使用 AI 分镜英文稿生成"}
+              </p>
+            )}
+            <CreateActionBar
+              duration={duration}
+              resolution={resolution}
+              aspectRatio={aspectRatio}
+              credits={m?.credits}
+              disabled={generating || enhancing || syncing}
+              loadingLabel={
+                syncing
+                  ? "同步英文稿…"
+                  : generating
+                    ? `生成中 ${taskStatus?.progress || 0}%`
+                    : enhancing
+                      ? "等待分镜…"
+                      : null
+              }
+              onDurationChange={setDuration}
+              onResolutionChange={setResolution}
+              onAspectRatioChange={setAspectRatio}
+              onGenerate={handleGenerate}
+            />
           </div>
-
-          {/* 右侧预览 */}
-          <div className="lg:col-span-2">
-            <div className="bg-card border border-white/5 rounded-2xl overflow-hidden sticky top-24">
-              <div className="aspect-video bg-gradient-to-br from-secondary to-background flex items-center justify-center relative">
+        }
+        rightHeader={
+          <>
+            <span className="text-sm text-white/50">预览与结果</span>
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 border-white/10" asChild>
+              <a href="/dashboard/generations">
+                <History className="h-3.5 w-3.5" />
+                我的视频
+              </a>
+            </Button>
+          </>
+        }
+        right={
+          <div className="flex h-full flex-col p-5">
+            <div className="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#161618]">
+              <div className="relative flex aspect-video items-center justify-center bg-gradient-to-br from-[#1a1a1e] to-[#0c0c0e]">
                 {taskStatus?.status === "completed" && taskStatus.videoUrl ? (
-                  <video src={taskStatus.videoUrl} controls className="w-full h-full object-cover" />
+                  <video src={taskStatus.videoUrl} controls className="h-full w-full object-contain" />
                 ) : generating ? (
                   <div className="text-center">
-                    <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-3" />
-                    <p className="text-sm text-muted-foreground">{taskStatus?.progress || 0}%</p>
+                    <Loader2 className="mx-auto mb-3 h-10 w-10 animate-spin text-indigo-400" />
+                    <p className="text-sm text-white/45">{taskStatus?.progress || 0}%</p>
                   </div>
                 ) : (
                   <div className="text-center">
-                    <div className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5 border border-white/5 mx-auto mb-3 ${btnHover}`}>
-                      <Play className="h-7 w-7 text-white/30 fill-white/30 ml-1" />
+                    <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.04]">
+                      <Play className="ml-0.5 h-6 w-6 fill-white/25 text-white/25" />
                     </div>
-                    <p className="text-sm text-muted-foreground">视频预览</p>
+                    <p className="text-sm text-white/35">视频预览</p>
                   </div>
                 )}
               </div>
-              <div className="p-5 border-t border-white/5">
-                <div className="grid grid-cols-2 gap-y-3 text-sm">
-                  <div>
-                    <span className="text-muted-foreground">模型</span>
-                    <p className="font-medium mt-0.5">{m?.name || "-"}</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">类型</span>
-                    <p className="font-medium mt-0.5">{mode === "text2video" ? "文生视频" : "图生视频"}</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">时长</span>
-                    <p className="font-medium mt-0.5">{duration}s</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">比例</span>
-                    <p className="font-medium mt-0.5">{aspectRatio}</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">分辨率</span>
-                    <p className="font-medium mt-0.5">{resolution}</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">积分</span>
-                    <p className="font-medium mt-0.5 text-primary">{m?.credits || "-"}</p>
-                  </div>
+              <div className="grid grid-cols-2 gap-y-3 border-t border-white/[0.06] p-4 text-sm">
+                <div>
+                  <span className="text-white/35">模型</span>
+                  <p className="mt-0.5 font-medium text-white/85">{m?.name || "-"}</p>
+                </div>
+                <div>
+                  <span className="text-white/35">类型</span>
+                  <p className="mt-0.5 font-medium text-white/85">{mode === "text2video" ? "文生视频" : "图生视频"}</p>
+                </div>
+                <div>
+                  <span className="text-white/35">时长 / 比例</span>
+                  <p className="mt-0.5 font-medium text-white/85">
+                    {duration}s · {aspectRatio}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-white/35">分辨率 / 积分</span>
+                  <p className="mt-0.5 font-medium text-white/85">
+                    {resolution} · <span className="text-indigo-300">{m?.credits ?? "-"}</span>
+                  </p>
                 </div>
               </div>
             </div>
-
-            <div className="mt-6">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">我的视频</h3>
-                <a href="/dashboard/generations" className="text-xs text-primary hover:underline">
-                  查看全部
-                </a>
-              </div>
-              <p className="text-xs text-muted-foreground rounded-lg border border-white/5 bg-card/50 px-3 py-4 text-center">
-                生成完成后可在「我的视频」查看历史成片
-              </p>
-            </div>
+            <p className="mt-4 text-center text-xs text-white/30">
+              成片可在「我的视频」查看，支持批量下载与删除
+            </p>
           </div>
-        </div>
-      </div>
-    </div>
+        }
+      />
+    </>
   );
 }

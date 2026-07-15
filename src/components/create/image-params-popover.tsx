@@ -3,7 +3,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-
 const SIZE_TIERS = ["1K", "2K", "4K"] as const;
 const COUNTS = ["1", "2", "3", "4"] as const;
 const RATIOS = [
@@ -13,33 +12,30 @@ const RATIOS = [
   { id: "3:4", label: "3:4" },
 ];
 
+const chipTrigger =
+  "h-9 rounded-lg border-white/10 bg-white/[0.04] text-sm hover:bg-white/[0.07]";
+
 export interface ImageToolbarProps {
-  model: string;
-  models: Array<{ id: string; name: string; credits: number; desc?: string }>;
   sizeTier: string;
   aspectRatio: string;
   n: number;
   credits?: number;
   disabled?: boolean;
   loading?: boolean;
-  onModelChange: (v: string) => void;
   onSizeTierChange: (v: string) => void;
   onAspectRatioChange: (v: string) => void;
   onNChange: (v: number) => void;
   onGenerate: () => void;
 }
 
-/** wocreate 风格底栏：模型下拉 + 紧凑参数 chip + 主 CTA */
+/** 底栏：参数 chip + 生成；模型选择放在主内容区 ModelPicker */
 export function ImageToolbar({
-  model,
-  models,
   sizeTier,
   aspectRatio,
   n,
   credits,
   disabled,
   loading,
-  onModelChange,
   onSizeTierChange,
   onAspectRatioChange,
   onNChange,
@@ -47,27 +43,8 @@ export function ImageToolbar({
 }: ImageToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Select value={model} onValueChange={(v) => v && onModelChange(v)}>
-        <SelectTrigger
-          size="sm"
-          className="h-9 min-w-[148px] rounded-lg border-white/10 bg-white/[0.04] text-sm hover:bg-white/[0.07]"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent align="start" className="min-w-[200px]">
-          {models.map((m) => (
-            <SelectItem key={m.id} value={m.id}>
-              {m.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
       <Select value={sizeTier} onValueChange={(v) => v && onSizeTierChange(v)}>
-        <SelectTrigger
-          size="sm"
-          className="h-9 w-[72px] rounded-lg border-white/10 bg-white/[0.04] text-sm hover:bg-white/[0.07]"
-        >
+        <SelectTrigger size="sm" className={cn(chipTrigger, "w-[72px]")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -80,10 +57,7 @@ export function ImageToolbar({
       </Select>
 
       <Select value={aspectRatio} onValueChange={(v) => v && onAspectRatioChange(v)}>
-        <SelectTrigger
-          size="sm"
-          className="h-9 w-[84px] rounded-lg border-white/10 bg-white/[0.04] text-sm hover:bg-white/[0.07]"
-        >
+        <SelectTrigger size="sm" className={cn(chipTrigger, "w-[84px]")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -96,10 +70,7 @@ export function ImageToolbar({
       </Select>
 
       <Select value={String(n)} onValueChange={(v) => v && onNChange(Number(v))}>
-        <SelectTrigger
-          size="sm"
-          className="h-9 w-[72px] rounded-lg border-white/10 bg-white/[0.04] text-sm hover:bg-white/[0.07]"
-        >
+        <SelectTrigger size="sm" className={cn(chipTrigger, "w-[72px]")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -143,5 +114,4 @@ export function ImageToolbar({
   );
 }
 
-/** @deprecated 兼容旧名 */
 export const ImageActionBar = ImageToolbar;
