@@ -9,11 +9,19 @@ export interface AIGenerateInput {
   aspectRatio?: string;
   resolution?: string;
   videoMode?: string;
+  /** 图片生成条数，默认 1 */
+  n?: number;
+  /** 图片尺寸档位（1K/2K/4K）或精确像素（如 1024x1024） */
+  size?: string;
 }
 
 export interface AIGenerateResult {
-  taskId: string; status: "pending" | "processing" | "completed" | "failed";
-  videoUrl?: string; thumbnailUrl?: string; error?: string;
+  taskId: string;
+  status: "pending" | "processing" | "completed" | "failed";
+  videoUrl?: string;
+  imageUrl?: string;
+  thumbnailUrl?: string;
+  error?: string;
 }
 
 export interface AIModelAdapter {

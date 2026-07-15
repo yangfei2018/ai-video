@@ -57,8 +57,9 @@ ALIPAY_APP_ID="your-app-id"
 ALIPAY_PRIVATE_KEY="your-private-key"
 ALIPAY_PUBLIC_KEY="alipay-public-key"
 
-# AI 模型 API
-SEEDANCE_API_KEY="your-key"
+# AI 模型 API（视频 / 图片建议分 Key，便于方舟用量统计）
+SEEDANCE_API_KEY="your-video-ark-key"
+SEEDREAM_API_KEY="your-image-ark-key"
 KLING_API_KEY="your-key"
 JIMENG_API_KEY="your-key"
 TONGYI_API_KEY="your-key"

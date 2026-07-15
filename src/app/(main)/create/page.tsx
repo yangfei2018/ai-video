@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { CreateActionBar } from "@/components/create/video-params-popover";
+import { CreateModeTabs } from "@/components/create/create-mode-tabs";
 
 const models = [
   { id: "seedance-2.0", name: "Seedance 2.0", credits: 15, desc: "最新旗舰 · 多模态音视频 · 推荐" },
@@ -377,6 +378,7 @@ export default function CreatePage() {
       )}
 
       <div className="mx-auto max-w-[1400px] px-6 py-8">
+        <CreateModeTabs active="video" />
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold mb-1">AI 视频创作</h1>

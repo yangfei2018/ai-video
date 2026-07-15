@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { videoQueue } from "@/lib/queue";
+import { imageQueue, videoQueue } from "@/lib/queue";
 import { unlink } from "fs/promises";
 import path from "path";
+
+const IMAGE_TYPES = new Set(["text2image", "image2image"]);
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -11,7 +13,17 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const g = await prisma.aIGeneration.findUnique({ where: { id } });
   if (!g || g.userId !== session.user.id) return NextResponse.json({ error: "记录不存在" }, { status: 404 });
-  return NextResponse.json({ taskId: g.id, status: g.status, progress: g.progress, videoUrl: g.outputVideoUrl, thumbnailUrl: g.thumbnailUrl, error: g.errorMessage, createdAt: g.createdAt });
+  return NextResponse.json({
+    taskId: g.id,
+    status: g.status,
+    progress: g.progress,
+    videoUrl: g.outputVideoUrl,
+    imageUrl: g.outputImageUrl,
+    thumbnailUrl: g.thumbnailUrl,
+    error: g.errorMessage,
+    type: g.type,
+    createdAt: g.createdAt,
+  });
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -27,10 +39,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
     // 1. 移除队列中的待处理任务（如仍在排队/处理中）
     if (g.status === "pending" || g.status === "processing") {
-      const jobs = await videoQueue.getJobs(["waiting", "active", "delayed"]);
+      const queue = IMAGE_TYPES.has(g.type) ? imageQueue : videoQueue;
+      const jobs = await queue.getJobs(["waiting", "active", "delayed"]);
       for (const job of jobs) {
         if (job.data?.generationId === id && job.id) {
-          await videoQueue.remove(job.id).catch(() => {});
+          await queue.remove(job.id).catch(() => {});
         }
       }
     }
@@ -68,13 +81,31 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     // 5. 删除 AIGeneration 记录
     await prisma.aIGeneration.delete({ where: { id } });
 
-    // 6. 删除磁盘视频文件（best-effort）
+    // 6. 删除磁盘产物（best-effort）
     const videoDir = path.join(process.cwd(), "public", "videos");
     for (const suffix of [".mp4", ".raw.mp4"]) {
       try {
         await unlink(path.join(videoDir, `${id}${suffix}`));
       } catch {
         // 文件可能不存在，静默忽略
+      }
+    }
+    const imageDir = path.join(process.cwd(), "public", "images");
+    for (const suffix of [".png", ".jpg", ".jpeg", ".webp"]) {
+      try {
+        await unlink(path.join(imageDir, `${id}${suffix}`));
+      } catch {
+        // ignore
+      }
+    }
+    // 多图：{id}-1.png ...
+    for (let i = 0; i < 16; i++) {
+      for (const suffix of [".png", ".jpg", ".jpeg", ".webp"]) {
+        try {
+          await unlink(path.join(imageDir, `${id}-${i}${suffix}`));
+        } catch {
+          // ignore
+        }
       }
     }
 

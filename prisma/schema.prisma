@@ -60,6 +60,7 @@ model AIGeneration {
   type           String
   inputConfig    Json
   outputVideoUrl String?
+  outputImageUrl String?
   thumbnailUrl   String?
   status         String    @default("pending")
   progress       Int       @default(0)

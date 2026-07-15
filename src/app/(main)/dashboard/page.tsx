@@ -54,13 +54,44 @@ export default function DashboardPage() {
   return (<div className="min-h-screen bg-background"><div className="container mx-auto px-4 py-8">
     <h1 className="text-3xl font-bold mb-2">工作台</h1><p className="text-muted-foreground mb-8">生成记录与素材管理</p>
     <div className="flex gap-3 mb-8">
-      <Button asChild><Link href="/create"><Zap className="h-4 w-4 mr-1.5"/>立即创作</Link></Button>
+      <Button asChild><Link href="/create"><Zap className="h-4 w-4 mr-1.5"/>视频创作</Link></Button>
+      <Button variant="outline" asChild><Link href="/create/image">图片创作</Link></Button>
       <Button variant="outline" asChild><Link href="/pricing">购买积分</Link></Button>
     </div>
     <Card>
       <CardHeader className="flex flex-row items-center justify-between"><CardTitle>最近生成</CardTitle><Button variant="ghost" size="sm" asChild><Link href="/dashboard/generations">查看全部<ArrowRight className="h-3.5 w-3.5 ml-1"/></Link></Button></CardHeader>
       <CardContent>
-        {recent.length > 0 ? recent.map((g: any) => (<div key={g.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 mb-2"><div className="flex items-center gap-3"><div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center"><Video className="h-4 w-4 text-primary"/></div><div><p className="text-sm font-medium">{g.type === "text2video" ? "文生视频" : "图生视频"}</p><p className="text-xs text-muted-foreground">{new Date(g.createdAt).toLocaleString("zh-CN")}</p></div></div><div className="flex items-center gap-2"><span className="text-xs text-muted-foreground">-{g.creditsCost}积分</span><Button variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(g)} className="shrink-0"><Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" /></Button></div></div>)) : <div className="text-center py-12 text-muted-foreground"><Video className="h-12 w-12 mx-auto mb-3 opacity-30"/><p>还没有生成记录</p><Button size="sm" variant="outline" className="mt-2" asChild><Link href="/create">开始创作</Link></Button></div>}
+        {recent.length > 0 ? recent.map((g: any) => {
+          const label =
+            g.type === "text2video" ? "文生视频" :
+            g.type === "image2video" ? "图生视频" :
+            g.type === "text2image" ? "文生图" :
+            g.type === "image2image" ? "图生图" : g.type;
+          return (
+            <div key={g.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 mb-2">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center overflow-hidden">
+                  {g.outputImageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={g.outputImageUrl} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <Video className="h-4 w-4 text-primary" />
+                  )}
+                </div>
+                <div>
+                  <p className="text-sm font-medium">{label}</p>
+                  <p className="text-xs text-muted-foreground">{new Date(g.createdAt).toLocaleString("zh-CN")}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">-{g.creditsCost}积分</span>
+                <Button variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(g)} className="shrink-0">
+                  <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
+                </Button>
+              </div>
+            </div>
+          );
+        }) : <div className="text-center py-12 text-muted-foreground"><Video className="h-12 w-12 mx-auto mb-3 opacity-30"/><p>还没有生成记录</p><Button size="sm" variant="outline" className="mt-2" asChild><Link href="/create">开始创作</Link></Button></div>}
       </CardContent>
     </Card>
 
