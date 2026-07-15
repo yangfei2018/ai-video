@@ -44,7 +44,7 @@ export function CreateShell({
 
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pb-4">{left}</div>
 
-          <div className="border-t border-white/[0.06] px-4 py-3">{footer}</div>
+          <div className="border-t border-white/[0.06] px-5 py-3">{footer}</div>
         </aside>
 
         <main className="relative flex min-w-0 flex-1 flex-col bg-[#0c0c0e]">

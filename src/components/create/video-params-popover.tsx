@@ -70,11 +70,11 @@ export function CreateActionBar({
 
   return (
     <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-2 shadow-lg shadow-black/20">
-      <div className="flex items-stretch gap-2.5">
-        {/* 左侧参数：略紧凑，避免右侧大片留白；内边距加大避免贴边 */}
+      <div className="flex items-stretch gap-3">
+        {/* 左侧参数：保证够宽、单行展示，避免文字叠挤 */}
         <div
           ref={wrapRef}
-          className="relative min-w-0 flex-[0.95]"
+          className="relative min-w-[210px] flex-1"
           onMouseEnter={() => {
             clearClose();
             setOpen(true);
@@ -86,8 +86,7 @@ export function CreateActionBar({
             onClick={() => setOpen((v) => !v)}
             disabled={!!loadingLabel}
             className={cn(
-              "w-full h-14 rounded-xl border transition-all duration-200",
-              "flex items-center gap-3 pl-5 pr-3.5 text-left",
+              "flex h-14 w-full items-center gap-3.5 rounded-xl border pl-6 pr-4 text-left transition-all duration-200",
               open
                 ? "border-primary/45 bg-primary/15"
                 : "border-white/10 bg-black/25 hover:border-white/25 hover:bg-black/35",
@@ -95,28 +94,28 @@ export function CreateActionBar({
             )}
             aria-expanded={open}
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-primary">
-              <span className="relative flex h-4 w-4 items-center justify-center">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-primary">
+              <span className="relative flex h-3.5 w-3.5 items-center justify-center">
                 <span className="absolute inset-x-0 top-0.5 h-0.5 rounded-full bg-current" />
-                <span className="absolute inset-x-0.5 top-1/2 -translate-y-1/2 h-0.5 rounded-full bg-current opacity-70" />
+                <span className="absolute inset-x-0.5 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-current opacity-70" />
                 <span className="absolute inset-x-1 bottom-0.5 h-0.5 rounded-full bg-current opacity-40" />
               </span>
             </span>
 
-            <span className="min-w-0 flex-1">
-              <span className="mb-1.5 block text-[10px] leading-none text-muted-foreground">成片参数</span>
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold text-foreground">
+            <span className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+              <span className="text-[10px] leading-none tracking-wide text-white/45">成片参数</span>
+              <span className="flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold leading-none text-white">
                 <span className="tabular-nums">{duration}s</span>
-                <span className="font-normal text-white/20">·</span>
+                <span className="text-white/25">·</span>
                 <span>{resolution}</span>
-                <span className="font-normal text-white/20">·</span>
+                <span className="text-white/25">·</span>
                 <span>{aspectRatio}</span>
               </span>
             </span>
 
             <ChevronUp
               className={cn(
-                "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
+                "ml-1 h-4 w-4 shrink-0 text-white/40 transition-transform",
                 open ? "text-primary" : "rotate-180"
               )}
             />
@@ -204,17 +203,16 @@ export function CreateActionBar({
           )}
         </div>
 
-        {/* 右侧：生成 —— 略宽，主色更醒目 */}
+        {/* 右侧生成：按内容宽度，不抢参数区空间 */}
         <button
           type="button"
           onClick={onGenerate}
           disabled={disabled}
           className={cn(
-            "flex-[1.2] h-14 rounded-xl px-4 font-semibold text-white transition-all duration-200",
+            "flex h-14 shrink-0 items-center justify-center gap-2 rounded-xl px-5 font-semibold text-white transition-all duration-200",
             "bg-gradient-to-r from-[#6366f1] to-[#a855f7]",
             "shadow-lg shadow-[#6366f1]/25 hover:shadow-[#6366f1]/40 hover:brightness-110",
-            "active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none",
-            "flex items-center justify-center gap-2"
+            "active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
           )}
         >
           {loadingLabel ? (
