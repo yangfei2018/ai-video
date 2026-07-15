@@ -4,8 +4,10 @@ export const SEEDREAM_API_BASE =
   process.env.ARK_API_BASE || process.env.SEEDANCE_API_BASE || "https://ark.cn-beijing.volces.com/api/v3";
 
 export const SEEDREAM_MODEL_MAP = {
-  "seedream-4.0": process.env.SEEDREAM_MODEL || "doubao-seedream-4-0-250828",
+  "seedream-5.0-pro": process.env.SEEDREAM_MODEL_50 || "doubao-seedream-5-0-pro-251215",
+  "seedream-5.0": process.env.SEEDREAM_MODEL_50_FREE || "doubao-seedream-5-0-260128",
   "seedream-4.5": process.env.SEEDREAM_MODEL_45 || "doubao-seedream-4-5-251128",
+  "seedream-4.0": process.env.SEEDREAM_MODEL || "doubao-seedream-4-0-250828",
 };
 
 const SIZE_BY_RATIO = {
@@ -23,7 +25,7 @@ function normalizeTier(raw) {
 }
 
 export function resolveImageParams(cfg = {}) {
-  const model = cfg.model && SEEDREAM_MODEL_MAP[cfg.model] ? cfg.model : "seedream-4.0";
+  const model = cfg.model && SEEDREAM_MODEL_MAP[cfg.model] ? cfg.model : "seedream-5.0-pro";
   const aspectRatio = cfg.aspectRatio || "9:16";
   const n = Math.min(Math.max(Number(cfg.n) || 1, 1), 4);
 
@@ -41,7 +43,7 @@ export function resolveImageParams(cfg = {}) {
 
   return {
     model,
-    endpointId: SEEDREAM_MODEL_MAP[model] || SEEDREAM_MODEL_MAP["seedream-4.0"],
+    endpointId: SEEDREAM_MODEL_MAP[model] || SEEDREAM_MODEL_MAP["seedream-5.0-pro"],
     aspectRatio,
     size,
     sizeTier,

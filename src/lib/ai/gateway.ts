@@ -19,8 +19,10 @@ const adapters: Record<string, any> = {
   "seedance-1.0-lite-t2v": seedanceAdapter,
   "seedance-1.0-lite-i2v": seedanceAdapter,
   // Seedream 图片
-  "seedream-4.0": seedreamAdapter,
+  "seedream-5.0-pro": seedreamAdapter,
+  "seedream-5.0": seedreamAdapter,
   "seedream-4.5": seedreamAdapter,
+  "seedream-4.0": seedreamAdapter,
   // GPT Image（OpenAI 兼容聚合）
   "gpt-image-2": openaiImageAdapter,
   // 待接入
@@ -57,12 +59,20 @@ export function getAvailableModels(typeFilter?: AIType | AIType[]): AIModelInfo[
     { id: "seedance-1.0-lite-t2v", name: "Seedance 1.0 Lite (文生视频)", provider: "字节跳动", types: ["text2video"], creditsPerTask: 2, description: "轻量文生视频" },
     { id: "seedance-1.0-lite-i2v", name: "Seedance 1.0 Lite (图生视频)", provider: "字节跳动", types: ["image2video"], creditsPerTask: 2, description: "轻量图生视频" },
     {
-      id: "seedream-4.0",
-      name: "Seedream 4.0",
+      id: "seedream-5.0-pro",
+      name: "Seedream 5.0 Pro",
       provider: "字节跳动",
       types: ["text2image", "image2image"],
-      creditsPerTask: seedreamCreditsPerTask(),
-      description: "方舟文生图/图生图 · 电商主图推荐",
+      creditsPerTask: seedreamCreditsPerTask() + 2,
+      description: "最新旗舰 · 画质最佳",
+    },
+    {
+      id: "seedream-5.0",
+      name: "Seedream 5.0",
+      provider: "字节跳动",
+      types: ["text2image", "image2image"],
+      creditsPerTask: 0,
+      description: "免费额度 · 每日限量",
     },
     {
       id: "seedream-4.5",
@@ -71,6 +81,14 @@ export function getAvailableModels(typeFilter?: AIType | AIType[]): AIModelInfo[
       types: ["text2image", "image2image"],
       creditsPerTask: seedreamCreditsPerTask() + 1,
       description: "更高画质 · 2K/4K",
+    },
+    {
+      id: "seedream-4.0",
+      name: "Seedream 4.0",
+      provider: "字节跳动",
+      types: ["text2image", "image2image"],
+      creditsPerTask: seedreamCreditsPerTask(),
+      description: "方舟文生图/图生图 · 电商主图推荐",
     },
     {
       id: "gpt-image-2",

@@ -5,8 +5,10 @@ export const SEEDREAM_API_BASE =
 
 /** UI 模型 id → 方舟 endpoint / model id（可用 SEEDREAM_MODEL 覆盖默认） */
 export const SEEDREAM_MODEL_MAP: Record<string, string> = {
-  "seedream-4.0": process.env.SEEDREAM_MODEL || "doubao-seedream-4-0-250828",
+  "seedream-5.0-pro": process.env.SEEDREAM_MODEL_50 || "doubao-seedream-5-0-pro-251215",
+  "seedream-5.0": process.env.SEEDREAM_MODEL_50_FREE || "doubao-seedream-5-0-260128",
   "seedream-4.5": process.env.SEEDREAM_MODEL_45 || "doubao-seedream-4-5-251128",
+  "seedream-4.0": process.env.SEEDREAM_MODEL || "doubao-seedream-4-0-250828",
 };
 
 export type ImageSizeTier = "1K" | "2K" | "4K";
@@ -46,7 +48,7 @@ function normalizeTier(raw?: string): ImageSizeTier {
 }
 
 export function resolveImageParams(cfg: ImageParamsInput = {}): ResolvedImageParams {
-  const model = cfg.model && SEEDREAM_MODEL_MAP[cfg.model] ? cfg.model : "seedream-4.0";
+  const model = cfg.model && SEEDREAM_MODEL_MAP[cfg.model] ? cfg.model : "seedream-5.0-pro";
   const aspectRatio = cfg.aspectRatio || "9:16";
   const n = Math.min(Math.max(Number(cfg.n) || 1, 1), 4);
 
@@ -64,7 +66,7 @@ export function resolveImageParams(cfg: ImageParamsInput = {}): ResolvedImagePar
 
   return {
     model,
-    endpointId: SEEDREAM_MODEL_MAP[model] || SEEDREAM_MODEL_MAP["seedream-4.0"],
+    endpointId: SEEDREAM_MODEL_MAP[model] || SEEDREAM_MODEL_MAP["seedream-5.0-pro"],
     aspectRatio,
     size,
     sizeTier,

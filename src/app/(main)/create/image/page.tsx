@@ -15,8 +15,10 @@ import { ImageToolbar } from "@/components/create/image-params-popover";
 import { CreateModeTabs } from "@/components/create/create-mode-tabs";
 
 const IMAGE_MODELS = [
-  { id: "seedream-4.0", name: "Seedream 4.0", credits: 2, desc: "电商主图推荐" },
+  { id: "seedream-5.0-pro", name: "Seedream 5.0 Pro", credits: 4, desc: "最新旗舰 · 画质最佳" },
+  { id: "seedream-5.0", name: "Seedream 5.0", credits: 0, desc: "免费额度 · 每日限量" },
   { id: "seedream-4.5", name: "Seedream 4.5", credits: 3, desc: "更高画质" },
+  { id: "seedream-4.0", name: "Seedream 4.0", credits: 2, desc: "电商主图推荐" },
   { id: "gpt-image-2", name: "GPT Image 2", credits: 8, desc: "需聚合 API" },
 ];
 
@@ -45,7 +47,7 @@ export default function CreateImagePage() {
   const [refPreview, setRefPreview] = useState<string | null>(null);
   const [refUrl, setRefUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [model, setModel] = useState("seedream-4.0");
+  const [model, setModel] = useState("seedream-5.0-pro");
   const [sizeTier, setSizeTier] = useState("2K");
   const [aspectRatio, setAspectRatio] = useState("9:16");
   const [n, setN] = useState(1);

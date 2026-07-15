@@ -185,7 +185,7 @@ const worker = new Worker(
     await job.updateProgress(10);
 
     const cfg = gen.inputConfig || {};
-    const model = cfg.model || gen.modelId || "seedream-4.0";
+    const model = cfg.model || gen.modelId || "seedream-5.0-pro";
 
     try {
       if (process.env.DRY_RUN === "true") {
