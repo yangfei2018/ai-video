@@ -6,30 +6,30 @@ import { cn } from "@/lib/utils";
 
 export function CreateModeTabs({ active }: { active: "video" | "image" }) {
   return (
-    <div className="inline-flex rounded-xl border border-white/10 bg-black/30 p-1 mb-6">
+    <div className="inline-flex rounded-lg bg-white/[0.04] p-0.5">
       <Link
         href="/create"
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-all",
+          "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition",
           active === "video"
-            ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
-            : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+            ? "bg-white/[0.1] text-white shadow-sm"
+            : "text-white/40 hover:text-white/70"
         )}
       >
-        <Video className="h-4 w-4" />
-        视频创作
+        <Video className="h-3.5 w-3.5" />
+        视频
       </Link>
       <Link
         href="/create/image"
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-all",
+          "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition",
           active === "image"
-            ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
-            : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+            ? "bg-white/[0.1] text-white shadow-sm"
+            : "text-white/40 hover:text-white/70"
         )}
       >
-        <ImageIcon className="h-4 w-4" />
-        图片创作
+        <ImageIcon className="h-3.5 w-3.5" />
+        图片
       </Link>
     </div>
   );
