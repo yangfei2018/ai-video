@@ -124,7 +124,7 @@ async function persistImages(generationId, remoteUrls) {
     const suffix = remoteUrls.length === 1 ? "" : `-${i}`;
     const filename = `${generationId}${suffix}.jpg`;
     const localPath = path.join(IMAGE_DIR, filename);
-    const serveUrl = `/images/${filename}`;
+    const serveUrl = `/api/images/${filename}`;
 
     if (remote.startsWith("data:")) {
       const b64 = remote.split(",")[1];
