@@ -1,16 +1,39 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Clapperboard, ImageIcon, Sparkles, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+export type ModelIconKind = "video" | "image" | "gpt";
 
 export interface ModelOption {
   id: string;
   name: string;
   credits: number;
   desc?: string;
-  /** 展示用首字母或短标签，缺省取 name 首字 */
-  badge?: string;
+  icon?: ModelIconKind;
+}
+
+const ICON_MAP: Record<ModelIconKind, LucideIcon> = {
+  video: Clapperboard,
+  image: ImageIcon,
+  gpt: Sparkles,
+};
+
+function ModelIcon({ kind, active }: { kind?: ModelIconKind; active?: boolean }) {
+  const Icon = ICON_MAP[kind || "image"];
+  return (
+    <span
+      className={cn(
+        "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ring-1",
+        active
+          ? "bg-indigo-500/25 text-indigo-200 ring-indigo-400/35"
+          : "bg-gradient-to-br from-indigo-500/25 to-violet-500/20 text-indigo-200 ring-white/10"
+      )}
+    >
+      <Icon className="h-4 w-4" strokeWidth={2} />
+    </span>
+  );
 }
 
 interface ModelPickerProps {
@@ -43,16 +66,14 @@ export function ModelPicker({ value, models, onChange, disabled, className }: Mo
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition",
+          "flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition",
           open
             ? "border-indigo-400/40 bg-white/[0.08]"
             : "border-white/[0.08] bg-white/[0.04] hover:bg-white/[0.07]",
           disabled && "opacity-50 pointer-events-none"
         )}
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500/30 to-violet-500/30 text-sm font-semibold text-indigo-200 ring-1 ring-white/10">
-          {(current?.badge || current?.name || "?").slice(0, 1)}
-        </span>
+        <ModelIcon kind={current?.icon} active />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-white">{current?.name}</span>
           <span className="block truncate text-[11px] text-white/40">
@@ -82,16 +103,7 @@ export function ModelPicker({ value, models, onChange, disabled, className }: Mo
                   active ? "bg-white/[0.08]" : "hover:bg-white/[0.05]"
                 )}
               >
-                <span
-                  className={cn(
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-semibold ring-1",
-                    active
-                      ? "bg-indigo-500/25 text-indigo-200 ring-indigo-400/30"
-                      : "bg-white/[0.06] text-white/70 ring-white/10"
-                  )}
-                >
-                  {(m.badge || m.name).slice(0, 1)}
-                </span>
+                <ModelIcon kind={m.icon} active={active} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <span className="truncate text-sm font-medium text-white">{m.name}</span>

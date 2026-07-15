@@ -14,14 +14,11 @@ import { CreateActionBar } from "@/components/create/video-params-popover";
 import { ModelPicker } from "@/components/create/model-picker";
 import { CreateShell, CreateTypeTabs } from "@/components/create/create-shell";
 
+/** 仅展示 Seedance 2.0 系列 */
 const models = [
-  { id: "seedance-2.0", name: "Seedance 2.0", credits: 15, desc: "最新旗舰 · 多模态音视频 · 推荐", badge: "2" },
-  { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", credits: 12, desc: "加速版 · 快至30秒", badge: "F" },
-  { id: "seedance-2.0-mini", name: "Seedance 2.0 Mini", credits: 8, desc: "轻量版 · 极致性价比", badge: "M" },
-  { id: "seedance-1.0-pro", name: "Seedance 1.0 Pro", credits: 6, desc: "经典旗舰", badge: "1" },
-  { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", credits: 4, desc: "快速生成", badge: "1" },
-  { id: "seedance-1.0-lite-t2v", name: "Seedance 1.0 Lite (文生视频)", credits: 2, desc: "轻量文生", badge: "L" },
-  { id: "seedance-1.0-lite-i2v", name: "Seedance 1.0 Lite (图生视频)", credits: 2, desc: "轻量图生", badge: "L" },
+  { id: "seedance-2.0", name: "Seedance 2.0", credits: 15, desc: "最新旗舰 · 多模态音视频 · 推荐", icon: "video" as const },
+  { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", credits: 12, desc: "加速版 · 快至30秒", icon: "video" as const },
+  { id: "seedance-2.0-mini", name: "Seedance 2.0 Mini", credits: 8, desc: "轻量版 · 极致性价比", icon: "video" as const },
 ];
 
 const suggestions = [

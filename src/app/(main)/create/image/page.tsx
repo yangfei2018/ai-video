@@ -28,12 +28,11 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 
+/** 仅展示 Seedream 5.0 系列 + GPT Image */
 const IMAGE_MODELS = [
-  { id: "seedream-5.0-pro", name: "Seedream 5.0 Pro", credits: 4, desc: "最新旗舰 · 画质最佳", badge: "5" },
-  { id: "seedream-5.0", name: "Seedream 5.0", credits: 0, desc: "免费额度 · 每日限量", badge: "5" },
-  { id: "seedream-4.5", name: "Seedream 4.5", credits: 3, desc: "更高画质", badge: "4" },
-  { id: "seedream-4.0", name: "Seedream 4.0", credits: 2, desc: "电商主图推荐", badge: "4" },
-  { id: "gpt-image-2", name: "GPT Image 2", credits: 8, desc: "需聚合 API", badge: "G" },
+  { id: "seedream-5.0-pro", name: "Seedream 5.0 Pro", credits: 4, desc: "最新旗舰 · 画质最佳", icon: "image" as const },
+  { id: "seedream-5.0", name: "Seedream 5.0", credits: 0, desc: "免费额度 · 每日限量", icon: "image" as const },
+  { id: "gpt-image-2", name: "GPT Image 2", credits: 8, desc: "高端档 · 需聚合 API", icon: "gpt" as const },
 ];
 
 const SUGGESTIONS = [

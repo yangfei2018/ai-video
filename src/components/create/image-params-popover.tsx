@@ -1,19 +1,17 @@
 "use client";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronUp, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-const SIZE_TIERS = ["1K", "2K", "4K"] as const;
-const COUNTS = ["1", "2", "3", "4"] as const;
-const RATIOS = [
-  { id: "9:16", label: "9:16" },
-  { id: "16:9", label: "16:9" },
-  { id: "1:1", label: "1:1" },
-  { id: "3:4", label: "3:4" },
-];
 
-const chipTrigger =
-  "h-9 rounded-lg border-white/10 bg-white/[0.04] text-sm hover:bg-white/[0.07]";
+const SIZE_TIERS = ["1K", "2K", "4K"] as const;
+const COUNTS = [1, 2, 3, 4] as const;
+const RATIOS = [
+  { id: "9:16", hint: "竖屏", frame: "h-6 w-3.5" },
+  { id: "16:9", hint: "横屏", frame: "h-3.5 w-6" },
+  { id: "1:1", hint: "方形", frame: "h-5 w-5" },
+  { id: "3:4", hint: "海报", frame: "h-5.5 w-4" },
+];
 
 export interface ImageToolbarProps {
   sizeTier: string;
@@ -28,7 +26,7 @@ export interface ImageToolbarProps {
   onGenerate: () => void;
 }
 
-/** 底栏：参数 chip + 生成；模型选择放在主内容区 ModelPicker */
+/** 与视频 CreateActionBar 同构：参数悬停面板 + 生成 CTA */
 export function ImageToolbar({
   sizeTier,
   aspectRatio,
@@ -41,75 +39,194 @@ export function ImageToolbar({
   onNChange,
   onGenerate,
 }: ImageToolbarProps) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearClose = () => {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  };
+
+  const scheduleClose = () => {
+    clearClose();
+    closeTimer.current = setTimeout(() => setOpen(false), 200);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [open]);
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Select value={sizeTier} onValueChange={(v) => v && onSizeTierChange(v)}>
-        <SelectTrigger size="sm" className={cn(chipTrigger, "w-[72px]")}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {SIZE_TIERS.map((s) => (
-            <SelectItem key={s} value={s}>
-              {s}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Select value={aspectRatio} onValueChange={(v) => v && onAspectRatioChange(v)}>
-        <SelectTrigger size="sm" className={cn(chipTrigger, "w-[84px]")}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {RATIOS.map((r) => (
-            <SelectItem key={r.id} value={r.id}>
-              {r.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Select value={String(n)} onValueChange={(v) => v && onNChange(Number(v))}>
-        <SelectTrigger size="sm" className={cn(chipTrigger, "w-[72px]")}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {COUNTS.map((c) => (
-            <SelectItem key={c} value={c}>
-              {c} 条
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <button
-        type="button"
-        onClick={onGenerate}
-        disabled={disabled || loading}
-        className={cn(
-          "ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold text-white",
-          "bg-gradient-to-r from-[#6366f1] to-[#a855f7]",
-          "shadow-md shadow-indigo-500/20 transition hover:brightness-110",
-          "disabled:pointer-events-none disabled:opacity-45"
-        )}
-      >
-        {loading ? (
-          <>
-            <span className="h-3.5 w-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-            生成中
-          </>
-        ) : (
-          <>
-            <Sparkles className="h-3.5 w-3.5" />
-            生成
-            {typeof credits === "number" && (
-              <span className="rounded bg-black/25 px-1.5 py-0.5 text-[11px] font-medium tabular-nums">
-                {credits}
-              </span>
+    <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-2 shadow-lg shadow-black/20">
+      <div className="flex items-stretch gap-2.5">
+        <div
+          ref={wrapRef}
+          className="relative min-w-0 flex-[0.95]"
+          onMouseEnter={() => {
+            clearClose();
+            setOpen(true);
+          }}
+          onMouseLeave={scheduleClose}
+        >
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            disabled={loading}
+            className={cn(
+              "flex h-14 w-full items-center gap-3 rounded-xl border pl-5 pr-3.5 text-left transition-all duration-200",
+              open
+                ? "border-primary/45 bg-primary/15"
+                : "border-white/10 bg-black/25 hover:border-white/25 hover:bg-black/35",
+              loading && "opacity-60"
             )}
-          </>
-        )}
-      </button>
+            aria-expanded={open}
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-primary">
+              <span className="relative flex h-4 w-4 items-center justify-center">
+                <span className="absolute inset-x-0 top-0.5 h-0.5 rounded-full bg-current" />
+                <span className="absolute inset-x-0.5 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-current opacity-70" />
+                <span className="absolute inset-x-1 bottom-0.5 h-0.5 rounded-full bg-current opacity-40" />
+              </span>
+            </span>
+
+            <span className="min-w-0 flex-1">
+              <span className="mb-1.5 block text-[10px] leading-none text-muted-foreground">出图参数</span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold text-foreground">
+                <span>{sizeTier}</span>
+                <span className="font-normal text-white/20">·</span>
+                <span>{aspectRatio}</span>
+                <span className="font-normal text-white/20">·</span>
+                <span>×{n}</span>
+              </span>
+            </span>
+
+            <ChevronUp
+              className={cn(
+                "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
+                open ? "text-primary" : "rotate-180"
+              )}
+            />
+          </button>
+
+          {open && (
+            <div
+              className="absolute bottom-[calc(100%+10px)] left-0 z-50 w-[min(100vw-2rem,340px)] rounded-2xl border border-white/10 bg-[#14151a] p-4 shadow-2xl shadow-black/60"
+              onMouseEnter={clearClose}
+              onMouseLeave={scheduleClose}
+            >
+              <section className="mb-4">
+                <p className="mb-2 text-[11px] font-medium text-muted-foreground">清晰度</p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {SIZE_TIERS.map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => onSizeTierChange(opt)}
+                      className={cn(
+                        "rounded-lg py-2.5 text-sm font-semibold transition-all",
+                        sizeTier === opt
+                          ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
+                          : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                      )}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="mb-4">
+                <p className="mb-2 text-[11px] font-medium text-muted-foreground">比例</p>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {RATIOS.map((r) => {
+                    const active = aspectRatio === r.id;
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => onAspectRatioChange(r.id)}
+                        className={cn(
+                          "flex flex-col items-center gap-1.5 rounded-lg px-1 py-2.5 transition-all",
+                          active
+                            ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
+                            : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "rounded-[2px] border-2",
+                            active ? "border-primary-foreground/85" : "border-white/35",
+                            r.frame
+                          )}
+                        />
+                        <span className="text-[11px] font-semibold leading-none">{r.id}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section>
+                <p className="mb-2 text-[11px] font-medium text-muted-foreground">生成条数</p>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {COUNTS.map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => onNChange(opt)}
+                      className={cn(
+                        "rounded-lg py-2.5 text-sm font-semibold transition-all",
+                        n === opt
+                          ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
+                          : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                      )}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={onGenerate}
+          disabled={disabled || loading}
+          className={cn(
+            "flex h-14 flex-[1.2] items-center justify-center gap-2 rounded-xl px-4 font-semibold text-white transition-all duration-200",
+            "bg-gradient-to-r from-[#6366f1] to-[#a855f7]",
+            "shadow-lg shadow-[#6366f1]/25 hover:shadow-[#6366f1]/40 hover:brightness-110",
+            "active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+          )}
+        >
+          {loading ? (
+            <>
+              <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+              <span className="text-sm sm:text-base">生成中</span>
+            </>
+          ) : (
+            <>
+              <Sparkles className="h-4 w-4 fill-white/20" />
+              <span className="text-sm sm:text-base">生成图片</span>
+              {typeof credits === "number" && (
+                <span className="ml-0.5 rounded-md bg-black/20 px-2 py-0.5 text-xs font-medium tabular-nums">
+                  {credits} 积分
+                </span>
+              )}
+            </>
+          )}
+        </button>
+      </div>
     </div>
   );
 }

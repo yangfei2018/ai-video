@@ -70,11 +70,11 @@ export function CreateActionBar({
 
   return (
     <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-2 shadow-lg shadow-black/20">
-      <div className="flex items-stretch gap-2">
-        {/* 左侧：参数入口 —— 与按钮同高，占足宽度 */}
+      <div className="flex items-stretch gap-2.5">
+        {/* 左侧参数：略紧凑，避免右侧大片留白；内边距加大避免贴边 */}
         <div
           ref={wrapRef}
-          className="relative flex-[1.15] min-w-0"
+          className="relative min-w-0 flex-[0.95]"
           onMouseEnter={() => {
             clearClose();
             setOpen(true);
@@ -86,8 +86,8 @@ export function CreateActionBar({
             onClick={() => setOpen((v) => !v)}
             disabled={!!loadingLabel}
             className={cn(
-              "w-full h-14 px-3.5 rounded-xl border transition-all duration-200",
-              "flex items-center gap-3 text-left",
+              "w-full h-14 rounded-xl border transition-all duration-200",
+              "flex items-center gap-3 pl-5 pr-3.5 text-left",
               open
                 ? "border-primary/45 bg-primary/15"
                 : "border-white/10 bg-black/25 hover:border-white/25 hover:bg-black/35",
@@ -104,12 +104,12 @@ export function CreateActionBar({
             </span>
 
             <span className="min-w-0 flex-1">
-              <span className="block text-[10px] text-muted-foreground leading-none mb-1.5">成片参数</span>
-              <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+              <span className="mb-1.5 block text-[10px] leading-none text-muted-foreground">成片参数</span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold text-foreground">
                 <span className="tabular-nums">{duration}s</span>
-                <span className="text-white/20 font-normal">·</span>
+                <span className="font-normal text-white/20">·</span>
                 <span>{resolution}</span>
-                <span className="text-white/20 font-normal">·</span>
+                <span className="font-normal text-white/20">·</span>
                 <span>{aspectRatio}</span>
               </span>
             </span>
@@ -204,13 +204,13 @@ export function CreateActionBar({
           )}
         </div>
 
-        {/* 右侧：生成 —— 同高，略宽，主色更醒目 */}
+        {/* 右侧：生成 —— 略宽，主色更醒目 */}
         <button
           type="button"
           onClick={onGenerate}
           disabled={disabled}
           className={cn(
-            "flex-[1.35] h-14 rounded-xl px-4 font-semibold text-white transition-all duration-200",
+            "flex-[1.2] h-14 rounded-xl px-4 font-semibold text-white transition-all duration-200",
             "bg-gradient-to-r from-[#6366f1] to-[#a855f7]",
             "shadow-lg shadow-[#6366f1]/25 hover:shadow-[#6366f1]/40 hover:brightness-110",
             "active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none",
