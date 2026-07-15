@@ -23,12 +23,6 @@ const models = [
   { id: "seedance-1.0-lite-i2v", name: "Seedance 1.0 Lite (图生视频)", credits: 2, desc: "轻量图生" },
 ];
 
-const videoModes = [
-  { id: "standard", label: "标准模式", desc: "速度与质量均衡", model: "Seedance 1.0 Pro Fast", res: "1080P" },
-  { id: "pro", label: "专业模式", desc: "最高画质输出", badge: "PRO", model: "Seedance 2.0", res: "4K" },
-  { id: "fast", label: "极速模式", desc: "快速预览出片", model: "Seedance 2.0 Fast", res: "720P" },
-];
-
 const suggestions = [
   { label: "夏季连衣裙", prompt: "夏季碎花连衣裙，轻薄透气雪纺面料，收腰显瘦，适合海边度假", icon: "👗" },
   { label: "精华液", prompt: "玻尿酸补水精华液，质地清爽易吸收，敏感肌可用，7天见效", icon: "✨" },
@@ -64,7 +58,6 @@ export default function CreatePage() {
   const [prompt, setPrompt] = useState("");
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [selectedModel, setSelectedModel] = useState("seedance-2.0");
-  const [videoMode, setVideoMode] = useState("standard");
   const [duration, setDuration] = useState("10");
   const [aspectRatio, setAspectRatio] = useState("9:16");
   const [resolution, setResolution] = useState("1080P");
@@ -279,7 +272,6 @@ export default function CreatePage() {
           duration: parseInt(duration),
           aspectRatio,
           resolution,
-          videoMode,
           templateId: template?.id || null,
           scriptSkeleton: template?.scriptSkeleton || undefined,
         }),
@@ -458,40 +450,6 @@ export default function CreatePage() {
               </Select>
             </div>
 
-            {/* 视频模式 */}
-            <div>
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 block">视频模式</label>
-              <div className="flex gap-2">
-                {videoModes.map((x) => (
-                  <button
-                    key={x.id}
-                    onClick={() => setVideoMode(x.id)}
-                    className={cn(
-                      "relative flex-1 p-3 rounded-xl border text-center",
-                      cardHover,
-                      videoMode === x.id
-                        ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20"
-                        : "border-white/5 hover:border-white/15 bg-card"
-                    )}
-                  >
-                    {x.badge && (
-                      <span className="absolute -top-1.5 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary text-primary-foreground">
-                        {x.badge}
-                      </span>
-                    )}
-                    <div className="text-sm font-medium">{x.label}</div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">{x.desc}</div>
-                    <div className={cn(
-                      "text-[10px] mt-0.5",
-                      videoMode === x.id ? "text-primary/80" : "text-white/20"
-                    )}>
-                      {x.model} · {x.res}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
             {/* 描述 / 上传 */}
             <div className="bg-card border border-white/5 rounded-xl overflow-hidden">
               {mode === "image2video" && (
@@ -542,21 +500,21 @@ export default function CreatePage() {
                   className="border-0 bg-transparent resize-none p-0 text-base placeholder:text-white/25 focus-visible:ring-0 min-h-[100px]"
                 />
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
-                  {/* 主操作：智能增强 — 有输入时 wocreate 渐变发光 */}
+                  {/* 主操作：智能增强 — 有输入时渐变高亮 */}
                   <button
                     onClick={handleEnhance}
                     disabled={enhancing || generating || syncing}
                     className={cn(
-                      "flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-all duration-300",
+                      "flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all duration-300",
                       btnHover,
                       enhancing
-                        ? "bg-violet-500/20 text-violet-300 cursor-wait shadow-[0_0_12px_rgba(139,92,246,0.2)]"
+                        ? "bg-gradient-to-r from-[#6366f1]/30 to-[#a855f7]/30 text-white cursor-wait shadow-[0_0_20px_rgba(99,102,241,0.25)]"
                         : prompt.trim()
-                          ? "bg-gradient-to-r from-violet-500/15 to-fuchsia-500/15 border border-violet-400/30 text-violet-200 shadow-[0_0_18px_rgba(139,92,246,0.12)] hover:shadow-[0_0_30px_rgba(139,92,246,0.28)] hover:border-violet-400/60 hover:from-violet-500/25 hover:to-fuchsia-500/25"
-                          : "bg-white/5 text-white/25 border border-white/5"
+                          ? "bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white shadow-[0_0_24px_rgba(99,102,241,0.35)] hover:shadow-[0_0_36px_rgba(168,85,247,0.5)] hover:brightness-110"
+                          : "bg-white/5 text-white/25"
                     )}
                   >
-                    {enhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className={cn("h-3.5 w-3.5", prompt.trim() ? "text-violet-300" : "")} />}
+                    {enhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
                     {enhancing ? "设计中…" : "AI 设计分镜"}
                   </button>
                   {/* 辅助：随机灵感 */}
