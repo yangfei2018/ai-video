@@ -31,7 +31,7 @@ export default function GenerationsPage() {
   useEffect(() => { fetch("/api/ai/tasks?pageSize=50").then(r => r.json()).then(d => setList(d.data || [])).catch(() => {}); }, []);
 
   const f = filter === "all" ? list : list.filter((g: any) => g.status === filter);
-  const selectable = f.filter((g: any) => g.status === "completed" && g.outputVideoUrl);
+  const selectable = f; // 所有记录均可勾选（删除），下载时再过滤
   const allSelected = selectable.length > 0 && selectable.every((g: any) => selectedIds.has(g.id));
   const someSelected = selectedIds.size > 0;
 
@@ -185,18 +185,16 @@ export default function GenerationsPage() {
           <div className="lg:col-span-1 space-y-3 max-h-[70vh] overflow-y-auto">
             {f.map((g: any) => (
               <div key={g.id} className="relative group">
-                {/* 复选框 — 仅可下载的已完成记录 */}
-                {g.status === "completed" && g.outputVideoUrl && (
-                  <div className="absolute left-2 top-1/2 -translate-y-1/2 z-10">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.has(g.id)}
-                      onChange={() => toggleOne(g.id)}
-                      onClick={(e) => e.stopPropagation()}
-                      className="w-4 h-4 rounded border-white/30 bg-transparent accent-primary cursor-pointer opacity-60 group-hover:opacity-100 transition-opacity"
-                    />
-                  </div>
-                )}
+                {/* 复选框 — 所有记录均可勾选删除 */}
+                <div className="absolute left-2 top-1/2 -translate-y-1/2 z-10">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.has(g.id)}
+                    onChange={() => toggleOne(g.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-4 h-4 rounded border-white/30 bg-transparent accent-primary cursor-pointer opacity-60 group-hover:opacity-100 transition-opacity"
+                  />
+                </div>
                 <button
                   onClick={() => g.status === "completed" && g.outputVideoUrl && setSelected(g)}
                   className={`w-full text-left flex items-center justify-between p-4 rounded-xl border transition-all ${
@@ -204,7 +202,7 @@ export default function GenerationsPage() {
                       ? "hover:border-primary/30 hover:bg-primary/5 cursor-pointer"
                       : "bg-card"
                   } ${selected?.id === g.id ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20" : "bg-card"}`}
-                  style={{ paddingLeft: (g.status === "completed" && g.outputVideoUrl) ? "2.5rem" : undefined }}
+                  style={{ paddingLeft: "2.5rem" }}
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-16 h-10 rounded-lg bg-secondary flex items-center justify-center">
