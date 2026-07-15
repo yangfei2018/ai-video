@@ -24,9 +24,9 @@ const models = [
 ];
 
 const videoModes = [
-  { id: "standard", label: "标准模式", desc: "速度与质量均衡" },
-  { id: "pro", label: "专业模式", desc: "最高画质输出", badge: "PRO" },
-  { id: "fast", label: "极速模式", desc: "快速预览出片" },
+  { id: "standard", label: "标准模式", desc: "速度与质量均衡", model: "Seedance 1.0 Pro Fast", res: "1080P" },
+  { id: "pro", label: "专业模式", desc: "最高画质输出", badge: "PRO", model: "Seedance 2.0", res: "4K" },
+  { id: "fast", label: "极速模式", desc: "快速预览出片", model: "Seedance 2.0 Fast", res: "720P" },
 ];
 
 const suggestions = [
@@ -481,6 +481,12 @@ export default function CreatePage() {
                     )}
                     <div className="text-sm font-medium">{x.label}</div>
                     <div className="text-[11px] text-muted-foreground mt-0.5">{x.desc}</div>
+                    <div className={cn(
+                      "text-[10px] mt-0.5",
+                      videoMode === x.id ? "text-primary/80" : "text-white/20"
+                    )}>
+                      {x.model} · {x.res}
+                    </div>
                   </button>
                 ))}
               </div>
@@ -536,18 +542,24 @@ export default function CreatePage() {
                   className="border-0 bg-transparent resize-none p-0 text-base placeholder:text-white/25 focus-visible:ring-0 min-h-[100px]"
                 />
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
+                  {/* 主操作：智能增强 — 有输入时 wocreate 渐变发光 */}
                   <button
                     onClick={handleEnhance}
                     disabled={enhancing || generating || syncing}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium",
+                      "flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-all duration-300",
                       btnHover,
-                      enhancing ? "bg-primary/20 text-primary" : "text-white/50 hover:text-white hover:bg-white/10"
+                      enhancing
+                        ? "bg-violet-500/20 text-violet-300 cursor-wait shadow-[0_0_12px_rgba(139,92,246,0.2)]"
+                        : prompt.trim()
+                          ? "bg-gradient-to-r from-violet-500/15 to-fuchsia-500/15 border border-violet-400/30 text-violet-200 shadow-[0_0_18px_rgba(139,92,246,0.12)] hover:shadow-[0_0_30px_rgba(139,92,246,0.28)] hover:border-violet-400/60 hover:from-violet-500/25 hover:to-fuchsia-500/25"
+                          : "bg-white/5 text-white/25 border border-white/5"
                     )}
                   >
-                    {enhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
+                    {enhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className={cn("h-3.5 w-3.5", prompt.trim() ? "text-violet-300" : "")} />}
                     {enhancing ? "设计中…" : "AI 设计分镜"}
                   </button>
+                  {/* 辅助：随机灵感 */}
                   <button
                     onClick={() => {
                       const s = suggestions[Math.floor(Math.random() * suggestions.length)];
@@ -555,12 +567,12 @@ export default function CreatePage() {
                       setCharCount(s.prompt.length);
                       clearScripts();
                     }}
-                    className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/10 ${btnHover}`}
+                    className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/10 ${btnHover} ml-auto`}
                   >
                     <Dices className="h-3 w-3" />
                     随机灵感
                   </button>
-                  <span className="ml-auto text-xs text-white/25">{charCount}/2000</span>
+                  <span className="text-xs text-white/25">{charCount}/2000</span>
                 </div>
               </div>
             </div>
