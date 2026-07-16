@@ -31,22 +31,22 @@ export function CreateShell({
 }: CreateShellProps) {
   return (
     <div className={cn("flex h-[calc(100vh-4rem)] flex-col bg-[#0c0c0e]", className)}>
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 pl-12">
         <aside
           className={cn(
             "flex shrink-0 flex-col border-r border-white/[0.06] bg-[#111113]",
-            "w-[min(480px,42vw)] min-w-[380px] max-w-[520px]"
+            "w-[min(460px,40vw)] min-w-[360px] max-w-[500px]"
           )}
         >
-          <div className="pl-8 pr-7 pt-6 pb-4">
+          <div className="px-7 pt-6 pb-4">
             <CreateModeTabs active={active} />
             <h1 className="mt-4 text-[22px] font-semibold tracking-tight text-white">{title}</h1>
             {subtitle && <p className="mt-1.5 text-xs leading-relaxed text-white/40">{subtitle}</p>}
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pl-8 pr-7 pb-5">{left}</div>
+          <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-7 pb-5">{left}</div>
 
-          <div className="border-t border-white/[0.06] pl-8 pr-7 py-4">{footer}</div>
+          <div className="border-t border-white/[0.06] px-7 py-4">{footer}</div>
         </aside>
 
         <main className="relative flex min-w-0 flex-1 flex-col bg-[#0c0c0e]">
