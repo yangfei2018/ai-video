@@ -35,11 +35,11 @@ function ModelThumb({ kind, active }: { kind?: ModelIconKind; active?: boolean }
       <span
         className={cn(
           "flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl",
-          kind === "gpt" ? "bg-white" : "bg-[#212225]",
-          active && kind !== "gpt" && "ring-1 ring-white/10"
+          kind === "gpt" ? "bg-white" : "bg-white",
+          active && "ring-1 ring-white/10"
         )}
       >
-        <img src={src} alt={kind} className="h-8 w-8 object-contain" />
+        <img src={src} alt={kind} className="h-10 w-10 object-contain" />
       </span>
     );
   }
