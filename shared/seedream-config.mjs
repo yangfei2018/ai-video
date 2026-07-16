@@ -37,6 +37,10 @@ export function resolveImageParams(cfg = {}) {
     sizeTier = normalizeTier();
   } else {
     sizeTier = normalizeTier(cfg.size);
+    // Seedream 5.0 系列最低要求 3686400 像素，1K 不满足，强制升级到 2K
+    if ((model.startsWith("seedream-5.0") || model.startsWith("seedream-5-0")) && sizeTier === "1K") {
+      sizeTier = "2K";
+    }
     const table = SIZE_BY_RATIO[aspectRatio] || SIZE_BY_RATIO["9:16"];
     size = table[sizeTier];
   }

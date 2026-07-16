@@ -111,7 +111,7 @@ export default function CreateImagePage() {
   const [refUrl, setRefUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [model, setModel] = useState("seedream-5.0-pro");
-  const [sizeTier, setSizeTier] = useState("1K");
+  const [sizeTier, setSizeTier] = useState("2K");
   const [aspectRatio, setAspectRatio] = useState("9:16");
   const [n, setN] = useState(1);
   const [generating, setGenerating] = useState(false);
