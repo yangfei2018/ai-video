@@ -16,8 +16,8 @@ interface CreateShellProps {
 }
 
 /**
- * 视频 / 图片共用壳。
- * 比例接近 wocreate：左侧控制区约 42%，右侧结果区约 58%。
+ * 视频 / 图片共用壳 — 对齐 wocreate WorkspaceLayout：
+ * 左栏 500px 圆角卡片，右侧历史区自适应滚动。
  */
 export function CreateShell({
   active,
@@ -31,37 +31,46 @@ export function CreateShell({
 }: CreateShellProps) {
   return (
     <div className={cn("flex h-[calc(100vh-4rem)] flex-col bg-[#0c0c0e]", className)}>
-      <div className="flex min-h-0 flex-1 pl-12">
+      <div className="flex min-h-0 flex-1 gap-4 px-6 pb-6 pt-3">
         <aside
           className={cn(
-            "flex shrink-0 flex-col border-r border-white/[0.06] bg-[#111113]",
-            "w-[min(460px,40vw)] min-w-[360px] max-w-[500px]"
+            "flex w-[min(500px,42vw)] min-w-[360px] max-w-[500px] shrink-0 flex-col",
+            "overflow-hidden rounded-3xl border border-[#212225] bg-[#18191b]"
           )}
         >
-          <div className="px-7 pt-6 pb-4">
+          <div className="flex flex-col gap-4 px-6 pt-6">
             <CreateModeTabs active={active} />
-            <h1 className="mt-4 text-[22px] font-semibold tracking-tight text-white">{title}</h1>
-            {subtitle && <p className="mt-1.5 text-xs leading-relaxed text-white/40">{subtitle}</p>}
+            <div>
+              <h1 className="text-[20px] font-medium leading-none tracking-tight text-[#edeef0]">
+                {title}
+              </h1>
+              {subtitle && (
+                <p className="mt-2 text-xs leading-relaxed text-[#b0b4ba]">{subtitle}</p>
+              )}
+            </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-7 pb-5">{left}</div>
+          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-4 pt-4">
+            {left}
+          </div>
 
-          <div className="border-t border-white/[0.06] px-7 py-4">{footer}</div>
+          <div className="px-6 pb-6 pt-2">{footer}</div>
         </aside>
 
-        <main className="relative flex min-w-0 flex-1 flex-col bg-[#0c0c0e]">
+        <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
           {rightHeader && (
-            <div className="flex items-center justify-between gap-3 border-b border-white/[0.05] px-8 py-3">
+            <div className="mb-3 flex shrink-0 items-center justify-between gap-3 px-4 pt-1">
               {rightHeader}
             </div>
           )}
-          <div className="min-h-0 flex-1 overflow-y-auto px-2">{right}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4">{right}</div>
         </main>
       </div>
     </div>
   );
 }
 
+/** 文生图 / 图生图 — 全宽 segmented，对齐 wocreate */
 export function CreateTypeTabs<T extends string>({
   value,
   options,
@@ -72,22 +81,25 @@ export function CreateTypeTabs<T extends string>({
   onChange: (id: T) => void;
 }) {
   return (
-    <div className="inline-flex rounded-lg bg-white/[0.04] p-0.5">
-      {options.map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          onClick={() => onChange(tab.id)}
-          className={cn(
-            "rounded-md px-3.5 py-1.5 text-sm transition",
-            value === tab.id
-              ? "bg-white/[0.1] font-medium text-white shadow-sm"
-              : "text-white/45 hover:text-white/75"
-          )}
-        >
-          {tab.label}
-        </button>
-      ))}
+    <div className="flex w-full overflow-hidden rounded-lg bg-[#222426]">
+      {options.map((tab) => {
+        const active = value === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => onChange(tab.id)}
+            className={cn(
+              "relative flex h-9 flex-1 items-center justify-center text-sm transition",
+              active
+                ? "rounded-lg border border-[rgba(211,237,248,0.11)] bg-[#313436] font-medium text-[#edeef0]"
+                : "text-[rgba(255,255,255,0.55)] hover:bg-[#272a2d]/hover:text-[#edeef0]"
+            )}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

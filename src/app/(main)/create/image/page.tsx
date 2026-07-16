@@ -11,6 +11,7 @@ import {
   Trash2,
   CheckSquare,
   Square,
+  Copy,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -30,32 +31,77 @@ import {
 
 /** 仅展示 Seedream 5.0 系列 + GPT Image */
 const IMAGE_MODELS = [
-  { id: "seedream-5.0-pro", name: "Seedream 5.0 Pro", credits: 4, desc: "最新旗舰 · 画质最佳", icon: "image" as const },
-  { id: "seedream-5.0", name: "Seedream 5.0", credits: 0, desc: "免费额度 · 每日限量", icon: "image" as const },
-  { id: "gpt-image-2", name: "GPT Image 2", credits: 8, desc: "高端档 · 需聚合 API", icon: "gpt" as const },
-];
-
-const SUGGESTIONS = [
-  { label: "夏季连衣裙", prompt: "夏季碎花连衣裙，雪纺面料，收腰显瘦，白色背景棚拍，柔光，电商主图" },
-  { label: "精华液", prompt: "玻尿酸补水精华液玻璃瓶，水珠质感，浅色渐变背景，高端护肤品广告图" },
-  { label: "蓝牙耳机", prompt: "金属质感降噪蓝牙耳机，产品特写，深灰背景，电影级光影，电商详情图" },
-  { label: "曲奇礼盒", prompt: "黄油手工曲奇礼盒俯拍，暖色调，木质桌面，节日氛围，美食摄影" },
+  {
+    id: "seedream-5.0-pro",
+    name: "Seedream 5.0 Pro",
+    credits: 4,
+    desc: "最新旗舰 · 画质与文字表现更强",
+    icon: "image" as const,
+  },
+  {
+    id: "seedream-5.0",
+    name: "Seedream 5.0",
+    credits: 0,
+    desc: "免费额度 · 日常电商出图",
+    icon: "image" as const,
+  },
+  {
+    id: "gpt-image-2",
+    name: "GPT Image 2",
+    credits: 8,
+    desc: "OpenAI 旗舰图片生成与编辑模型",
+    icon: "gpt" as const,
+  },
 ];
 
 interface HistoryItem {
   id: string;
   status: string;
   type: string;
+  model?: string | null;
   outputImageUrl?: string | null;
   thumbnailUrl?: string | null;
   errorMessage?: string | null;
   progress?: number;
   createdAt: string;
-  inputConfig?: { prompt?: string; imageUrls?: string[] };
+  inputConfig?: {
+    prompt?: string;
+    imageUrls?: string[];
+    aspectRatio?: string;
+    size?: string;
+    model?: string;
+  };
 }
 
 function mediaUrl(h: HistoryItem) {
   return h.outputImageUrl || h.thumbnailUrl || null;
+}
+
+function formatDate(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mi = String(d.getMinutes()).padStart(2, "0");
+  return `${mm}-${dd} ${hh}:${mi}`;
+}
+
+function modelLabel(id?: string | null) {
+  if (!id) return "图片模型";
+  return IMAGE_MODELS.find((m) => m.id === id)?.name || id;
+}
+
+function typeLabel(type?: string) {
+  if (type === "image2image") return "图生图";
+  return "文生图";
+}
+
+function aspectCss(ratio?: string) {
+  if (ratio === "16:9") return "16 / 9";
+  if (ratio === "1:1") return "1 / 1";
+  if (ratio === "3:4") return "3 / 4";
+  return "9 / 16";
 }
 
 export default function CreateImagePage() {
@@ -65,7 +111,7 @@ export default function CreateImagePage() {
   const [refUrl, setRefUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [model, setModel] = useState("seedream-5.0-pro");
-  const [sizeTier, setSizeTier] = useState("2K");
+  const [sizeTier, setSizeTier] = useState("1K");
   const [aspectRatio, setAspectRatio] = useState("9:16");
   const [n, setN] = useState(1);
   const [generating, setGenerating] = useState(false);
@@ -174,6 +220,7 @@ export default function CreateImagePage() {
               outputImageUrl: data.imageUrl,
               thumbnailUrl: data.imageUrl,
               createdAt: new Date().toISOString(),
+              inputConfig: { prompt: prompt.trim(), aspectRatio, size: sizeTier, model },
             });
           } else {
             toast.error(data.error || "生成失败");
@@ -231,9 +278,10 @@ export default function CreateImagePage() {
           id: data.taskId,
           status: "pending",
           type: mode,
+          model,
           createdAt: new Date().toISOString(),
           progress: 0,
-          inputConfig: { prompt: prompt.trim() },
+          inputConfig: { prompt: prompt.trim(), aspectRatio, size: sizeTier, model },
         },
         ...prev,
       ]);
@@ -342,23 +390,22 @@ export default function CreateImagePage() {
     setBatchDownloading(false);
   };
 
+  const copyPrompt = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("已复制提示词");
+    } catch {
+      toast.error("复制失败");
+    }
+  };
+
   return (
     <>
       <CreateShell
         active="image"
         title="图片创作"
-        subtitle="文生图 / 图生图 · 电商主图与详情图"
         left={
           <>
-            <CreateTypeTabs
-              value={mode}
-              onChange={setMode}
-              options={[
-                { id: "text2image", label: "文生图" },
-                { id: "image2image", label: "图生图" },
-              ]}
-            />
-
             <ModelPicker
               value={model}
               models={IMAGE_MODELS}
@@ -366,8 +413,18 @@ export default function CreateImagePage() {
               disabled={generating}
             />
 
+            <CreateTypeTabs
+              value={mode}
+              onChange={setMode}
+              options={[
+                { id: "image2image", label: "图生图" },
+                { id: "text2image", label: "文生图" },
+              ]}
+            />
+
             {mode === "image2image" && (
               <div>
+                <p className="mb-3 text-sm font-medium text-[#edeef0]">上传图片</p>
                 <input
                   ref={fileRef}
                   type="file"
@@ -385,7 +442,7 @@ export default function CreateImagePage() {
                     <img
                       src={refPreview}
                       alt="参考图"
-                      className="h-24 w-24 rounded-xl object-cover ring-1 ring-white/10"
+                      className="h-[120px] w-[120px] rounded-xl object-cover ring-1 ring-white/10"
                     />
                     <button
                       type="button"
@@ -408,47 +465,39 @@ export default function CreateImagePage() {
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
-                    className="flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/12 bg-white/[0.02] text-white/40 transition hover:border-white/25 hover:text-white/65"
+                    className="flex h-[120px] w-[120px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-transparent text-[#b0b4ba] transition hover:border-white/30 hover:text-[#edeef0]"
                   >
-                    <Plus className="h-5 w-5" />
-                    <span className="text-[11px]">参考图</span>
+                    <Plus className="h-6 w-6" />
                   </button>
                 )}
               </div>
             )}
 
-            <div className="relative flex min-h-[200px] flex-1 flex-col rounded-2xl border border-white/[0.07] bg-[#18181b]">
-              <textarea
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                placeholder="描述你想要的商品图：品类、材质、光影、背景、构图…"
-                className="min-h-[150px] flex-1 resize-none bg-transparent px-4 pb-12 pt-3.5 text-sm leading-relaxed text-white/90 placeholder:text-white/30 outline-none"
-              />
-              <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
-                <span className="text-[11px] tabular-nums text-white/25">{prompt.length}</span>
+            <div>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <p className="text-sm font-medium text-[#edeef0]">提示词</p>
                 <button
                   type="button"
                   disabled={enhancing || !prompt.trim()}
                   onClick={handleEnhance}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-indigo-300 transition hover:bg-indigo-500/15 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] transition hover:text-[#c5f42e] disabled:opacity-40"
                 >
-                  {enhancing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
-                  AI 润色
+                  {enhancing ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Wand2 className="h-3.5 w-3.5" />
+                  )}
+                  AI润色
                 </button>
               </div>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s.label}
-                  type="button"
-                  onClick={() => setPrompt(s.prompt)}
-                  className="rounded-full px-2.5 py-1 text-[11px] text-white/40 ring-1 ring-white/[0.08] transition hover:bg-white/[0.05] hover:text-white/70"
-                >
-                  {s.label}
-                </button>
-              ))}
+              <div className="rounded-xl border border-[#272a2d] bg-[#0c0c0e]/40">
+                <textarea
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  placeholder="描述你想要的商品图：品类、材质、光影、背景、构图…"
+                  className="min-h-[160px] w-full resize-none bg-transparent px-4 py-3.5 text-sm leading-relaxed text-[#edeef0] placeholder:text-white/30 outline-none"
+                />
+              </div>
             </div>
           </>
         }
@@ -469,18 +518,20 @@ export default function CreateImagePage() {
         rightHeader={
           <>
             <div className="flex items-center gap-3">
-              <span className="text-sm text-white/50">
+              <span className="text-sm text-[#b0b4ba]">
                 生成历史
-                {history.length > 0 && <span className="ml-1.5 text-white/30">· {history.length}</span>}
+                {history.length > 0 && (
+                  <span className="ml-1.5 text-white/30">· {history.length}</span>
+                )}
               </span>
               {history.length > 0 && (
                 <button
                   type="button"
                   onClick={toggleSelectAll}
-                  className="inline-flex items-center gap-1 text-xs text-white/40 hover:text-white/70"
+                  className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] hover:text-[#edeef0]"
                 >
                   {allSelected ? (
-                    <CheckSquare className="h-3.5 w-3.5 text-indigo-400" />
+                    <CheckSquare className="h-3.5 w-3.5 text-[#c5f42e]" />
                   ) : (
                     <Square className="h-3.5 w-3.5" />
                   )}
@@ -490,7 +541,7 @@ export default function CreateImagePage() {
             </div>
             {someSelected && (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-indigo-300">已选 {selectedIds.size}</span>
+                <span className="text-xs text-[#c5f42e]">已选 {selectedIds.size}</span>
                 <Button
                   size="sm"
                   variant="outline"
@@ -515,112 +566,145 @@ export default function CreateImagePage() {
           </>
         }
         right={
-          <div className="p-5">
+          <div className="flex flex-col gap-8 pb-8">
             {history.length === 0 ? (
-              <div className="flex h-full min-h-[360px] flex-col items-center justify-center text-center">
-                <div className="mb-4 grid grid-cols-2 gap-1.5 opacity-60">
-                  {[0, 1, 2, 3].map((i) => (
-                    <span
-                      key={i}
-                      className="h-2 w-2 rounded-full bg-indigo-400"
-                      style={{ opacity: 0.35 + i * 0.15 }}
-                    />
-                  ))}
-                </div>
-                <p className="text-sm text-white/35">在左侧输入提示词，生成后显示在这里</p>
+              <div className="flex min-h-[360px] flex-col items-center justify-center text-center">
+                <ImageIcon className="mb-3 h-10 w-10 text-white/15" />
+                <p className="text-sm text-white/35">在左侧填写提示词并生成，结果将显示在这里</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                {history.map((h) => {
-                  const url = mediaUrl(h);
-                  const pending = h.status === "pending" || h.status === "processing";
-                  const checked = selectedIds.has(h.id);
-                  return (
-                    <div
-                      key={h.id}
-                      className={cn(
-                        "group relative aspect-square overflow-hidden rounded-xl bg-[#161618] ring-1 transition",
-                        checked ? "ring-indigo-400/60" : "ring-white/[0.06] hover:ring-indigo-400/35"
-                      )}
-                    >
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleSelect(h.id);
-                        }}
-                        className="absolute left-2 top-2 z-10 rounded bg-black/55 p-0.5 opacity-70 transition group-hover:opacity-100"
-                      >
-                        {checked ? (
-                          <CheckSquare className="h-4 w-4 text-indigo-400" />
-                        ) : (
-                          <Square className="h-4 w-4 text-white/70" />
-                        )}
-                      </button>
+              history.map((h) => {
+                const url = mediaUrl(h);
+                const pending = h.status === "pending" || h.status === "processing";
+                const checked = selectedIds.has(h.id);
+                const cfg = h.inputConfig || {};
+                const promptText = cfg.prompt || "";
+                const ratio = cfg.aspectRatio || "9:16";
+                const size = cfg.size || "1K";
+                const mid = cfg.model || h.model;
 
-                      <button
-                        type="button"
-                        className="absolute inset-0"
-                        onClick={() => url && setPreview(h)}
-                      >
-                        {url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={url}
-                            alt=""
-                            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center text-white/25">
-                            {pending ? (
-                              <Loader2 className="h-6 w-6 animate-spin text-indigo-400/80" />
-                            ) : (
-                              <ImageIcon className="h-6 w-6" />
-                            )}
-                          </div>
-                        )}
-                      </button>
-
-                      {pending && (
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-1.5 text-center text-[10px] text-white/70">
-                          {h.progress || 0}%
-                        </div>
-                      )}
-                      {h.status === "failed" && (
-                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/55 text-xs text-red-300">
-                          失败
-                        </div>
-                      )}
-
-                      {/* 单条操作 */}
-                      <div className="absolute bottom-2 right-2 z-10 flex gap-1 opacity-0 transition group-hover:opacity-100">
-                        {url && (
-                          <button
-                            type="button"
-                            className="rounded-md bg-black/70 p-1.5 text-white/80 ring-1 ring-white/10 hover:text-white"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              downloadImage(url, h.id);
-                            }}
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                          </button>
-                        )}
+                return (
+                  <article key={h.id} className="flex w-full flex-col gap-1">
+                    <header className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          className="rounded-md bg-black/70 p-1.5 text-white/80 ring-1 ring-white/10 hover:text-red-300"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeleteOne(h);
-                          }}
+                          onClick={() => toggleSelect(h.id)}
+                          className="shrink-0 text-[#b0b4ba] hover:text-[#edeef0]"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          {checked ? (
+                            <CheckSquare className="h-4 w-4 text-[#c5f42e]" />
+                          ) : (
+                            <Square className="h-4 w-4" />
+                          )}
                         </button>
+                        <ImageIcon className="h-4 w-4 shrink-0 text-[#edeef0]" />
+                        <span className="shrink-0 text-sm font-semibold text-[#edeef0]">
+                          图片创作
+                        </span>
+                        <span className="inline-flex rounded-lg bg-[rgba(221,234,248,0.08)] px-2 py-1 text-xs text-[#b0b4ba]">
+                          {modelLabel(mid)} · {typeLabel(h.type)}
+                        </span>
+                        <span className="inline-flex rounded-lg bg-[rgba(221,234,248,0.08)] px-2 py-1 text-xs text-[#b0b4ba]">
+                          {size} · {ratio}
+                        </span>
+                      </div>
+                      <span className="shrink-0 text-xs text-[#b0b4ba]">
+                        {formatDate(h.createdAt)}
+                      </span>
+                    </header>
+
+                    {promptText && (
+                      <div className="group/prompt relative px-2 py-2">
+                        <p className="truncate text-sm leading-6 text-[#b0b4ba] transition group-hover/prompt:opacity-0">
+                          {promptText}
+                        </p>
+                        <div className="pointer-events-none absolute inset-0 z-10 rounded-lg bg-[#18191b] p-2 opacity-0 transition group-hover/prompt:pointer-events-auto group-hover/prompt:opacity-100">
+                          <div className="flex items-start gap-2">
+                            <p className="max-h-40 flex-1 overflow-y-auto text-sm leading-6 text-[#b0b4ba] break-words">
+                              {promptText}
+                            </p>
+                            <button
+                              type="button"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-[#b0b4ba] hover:bg-white/5 hover:text-[#edeef0]"
+                              onClick={() => copyPrompt(promptText)}
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                              复制
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-4">
+                      <div
+                        className="group relative w-[240px] max-w-full overflow-hidden rounded-xl bg-[#141516]"
+                        style={{ aspectRatio: aspectCss(ratio) }}
+                      >
+                        <button
+                          type="button"
+                          className="absolute inset-0"
+                          onClick={() => url && setPreview(h)}
+                        >
+                          {url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={url}
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center text-white/25">
+                              {pending ? (
+                                <Loader2 className="h-7 w-7 animate-spin text-[#c5f42e]/80" />
+                              ) : (
+                                <ImageIcon className="h-7 w-7" />
+                              )}
+                            </div>
+                          )}
+                        </button>
+
+                        {pending && (
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-2 text-center text-[10px] text-white/70">
+                            {h.progress || 0}%
+                          </div>
+                        )}
+                        {h.status === "failed" && (
+                          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/55 text-xs text-red-300">
+                            失败
+                          </div>
+                        )}
+
+                        <div className="absolute right-3 top-3 z-10 flex gap-0.5 rounded bg-black/60 p-0.5 opacity-0 transition group-hover:opacity-100">
+                          {url && (
+                            <button
+                              type="button"
+                              className="rounded-lg p-1 text-[#edeef0] hover:bg-white/10"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                downloadImage(url, h.id);
+                              }}
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="rounded-lg p-1 text-[#edeef0] hover:bg-white/10 hover:text-red-300"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteOne(h);
+                            }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  </article>
+                );
+              })
             )}
           </div>
         }
