@@ -629,7 +629,13 @@ export default function CreatePage() {
                     type="button"
                     onClick={handleEnhance}
                     disabled={enhancing || generating || syncing || !prompt.trim()}
-                    className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] transition hover:text-[var(--brand-active)] disabled:opacity-40"
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-all duration-200",
+                      prompt.trim()
+                        ? "text-[var(--brand-active)] shadow-[0_0_10px_rgba(99,102,241,0.2)] hover:shadow-[0_0_18px_rgba(99,102,241,0.4)] hover:brightness-110"
+                        : "text-[#b0b4ba]",
+                      "disabled:opacity-40"
+                    )}
                   >
                     {enhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
                     {enhancing ? "设计中…" : "AI设计分镜"}
