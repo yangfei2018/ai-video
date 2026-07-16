@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { ImageToolbar } from "@/components/create/image-params-popover";
 import { ModelPicker } from "@/components/create/model-picker";
 import { CreateShell, CreateTypeTabs } from "@/components/create/create-shell";
+import { GenerationMask } from "@/components/create/generation-mask";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -676,19 +677,13 @@ export default function CreateImagePage() {
                             />
                           ) : (
                             <div className="flex h-full items-center justify-center text-white/25">
-                              {pending ? (
-                                <Loader2 className="h-7 w-7 animate-spin text-[var(--brand-active)]/80" />
-                              ) : (
-                                <ImageIcon className="h-7 w-7" />
-                              )}
+                              <ImageIcon className="h-7 w-7" />
                             </div>
                           )}
                         </button>
 
                         {pending && (
-                          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-2 text-center text-[10px] text-white/70">
-                            {h.progress || 0}%
-                          </div>
+                          <GenerationMask kind="image" progress={h.progress || 0} />
                         )}
                         {h.status === "failed" && (
                           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/55 text-xs text-red-300">
