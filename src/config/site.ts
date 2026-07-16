@@ -7,8 +7,7 @@ export const siteConfig = {
     main: [
       { label: "首页", href: "/" },
       { label: "模板市场", href: "/templates" },
-      { label: "视频创作", href: "/create" },
-      { label: "图片创作", href: "/create/image" },
+      { label: "创作中心", href: "/create" },
       { label: "积分购买", href: "/pricing" },
     ],
   },

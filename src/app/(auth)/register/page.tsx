@@ -45,7 +45,7 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[500px] rounded-full bg-[#6366f1]/5 blur-3xl" />
+        <div className="absolute -top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[500px] rounded-full bg-[var(--brand-g1)]/5 blur-3xl" />
       </div>
 
       <div className="relative z-10 pt-10 px-8">
@@ -57,7 +57,7 @@ export default function RegisterPage() {
       <div className="flex-1 flex items-center justify-center px-4">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-[440px] relative z-10">
           <Link href="/" className="flex items-center justify-center gap-3 mb-12">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white shadow-xl shadow-[#6366f1]/25">
+            <div className="btn-brand flex h-12 w-12 items-center justify-center rounded-2xl glow">
               <Video className="h-6 w-6" />
             </div>
             <span className="gradient-text-warm font-bold text-2xl tracking-tight">AI Video Studio</span>
@@ -76,12 +76,12 @@ export default function RegisterPage() {
               <div className="flex gap-2 mb-8">
                 <button onClick={() => setMode("email")}
                   className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
-                    ${mode === "email" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
+                    ${mode === "email" ? "border-[var(--brand-g1)]/30 bg-[var(--brand-g1)]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
                   <Mail className="h-4 w-4" />邮箱
                 </button>
                 <button onClick={() => setMode("phone")}
                   className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-xl border transition-all active:scale-[0.97]
-                    ${mode === "phone" ? "border-[#6366f1]/30 bg-[#6366f1]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
+                    ${mode === "phone" ? "border-[var(--brand-g1)]/30 bg-[var(--brand-g1)]/8 text-white" : "border-white/[0.06] text-white/35 hover:text-white/70 hover:border-white/10"}`}>
                   <Phone className="h-4 w-4" />手机号
                 </button>
               </div>
@@ -89,28 +89,28 @@ export default function RegisterPage() {
 
             <div className="space-y-5">
               {mode === "phone" ? (
-                <Input className="h-14 bg-white/[0.03] border-white/[0.08] rounded-2xl text-base px-5 focus:border-[#6366f1]/40 placeholder:text-white/20" placeholder="请输入手机号" value={phone} onChange={e => setPhone(e.target.value)} />
+                <Input className="h-14 bg-white/[0.03] border-white/[0.08] rounded-2xl text-base px-5 focus:border-[var(--brand-g1)]/40 placeholder:text-white/20" placeholder="请输入手机号" value={phone} onChange={e => setPhone(e.target.value)} />
               ) : (
-                <Input className="h-14 bg-white/[0.03] border-white/[0.08] rounded-2xl text-base px-5 focus:border-[#6366f1]/40 placeholder:text-white/20" type="email" placeholder="请输入邮箱地址" value={email} onChange={e => setEmail(e.target.value)} />
+                <Input className="h-14 bg-white/[0.03] border-white/[0.08] rounded-2xl text-base px-5 focus:border-[var(--brand-g1)]/40 placeholder:text-white/20" type="email" placeholder="请输入邮箱地址" value={email} onChange={e => setEmail(e.target.value)} />
               )}
               <div className="relative">
-                <Input className="h-14 bg-white/[0.03] border-white/[0.08] rounded-2xl text-base px-5 pr-12 focus:border-[#6366f1]/40 placeholder:text-white/20" type={showPwd ? "text" : "password"} placeholder="设置密码（至少 6 位）" value={password} onChange={e => setPassword(e.target.value)} />
+                <Input className="h-14 bg-white/[0.03] border-white/[0.08] rounded-2xl text-base px-5 pr-12 focus:border-[var(--brand-g1)]/40 placeholder:text-white/20" type={showPwd ? "text" : "password"} placeholder="设置密码（至少 6 位）" value={password} onChange={e => setPassword(e.target.value)} />
                 <button onClick={() => setShowPwd(!showPwd)} className="absolute right-4 top-1/2 -translate-y-1/2 p-1 text-white/25 hover:text-white/50 transition-colors">
                   {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               <div className="flex gap-3">
-                <Input className="h-14 flex-1 bg-white/[0.03] border-white/[0.08] rounded-2xl text-base px-5 focus:border-[#6366f1]/40 placeholder:text-white/20" placeholder="验证码" value={code} onChange={e => setCode(e.target.value)} />
+                <Input className="h-14 flex-1 bg-white/[0.03] border-white/[0.08] rounded-2xl text-base px-5 focus:border-[var(--brand-g1)]/40 placeholder:text-white/20" placeholder="验证码" value={code} onChange={e => setCode(e.target.value)} />
                 <Button variant="outline" onClick={sendCode} disabled={countdown > 0} className="h-14 shrink-0 border-white/[0.08] hover:bg-white/[0.04] rounded-2xl px-6 text-sm">{countdown > 0 ? `${countdown}s` : "获取验证码"}</Button>
               </div>
-              <Button className="w-full h-14 gap-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#6366f1]/90 hover:to-[#a855f7]/90 text-white font-medium rounded-2xl text-base shadow-xl shadow-[#6366f1]/20 hover:shadow-2xl hover:shadow-[#6366f1]/30 transition-all active:scale-[0.99]" onClick={handleRegister} disabled={loading}>
+              <Button className="btn-brand w-full h-14 gap-2 font-medium rounded-2xl text-base glow border-0 transition-all active:scale-[0.99]" onClick={handleRegister} disabled={loading}>
                 {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Sparkles className="h-5 w-5" />注册并登录</>}
               </Button>
             </div>
 
             <div className="mt-10 text-center text-sm text-white/30">
               已有账号？{" "}
-              <Link href="/login" className="text-[#6366f1] font-medium hover:text-[#818cf8] transition-colors">立即登录</Link>
+              <Link href="/login" className="text-[var(--brand-active)] font-medium hover:text-[var(--brand-g2)] transition-colors">立即登录</Link>
             </div>
           </div>
         </motion.div>

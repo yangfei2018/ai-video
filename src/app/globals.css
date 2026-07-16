@@ -30,25 +30,34 @@
   --font-mono: var(--font-mono), ui-monospace, monospace;
 }
 
-/* AI Video Studio 设计系统 — 靛蓝紫渐变 · 科技感 × 创意感 */
+/* 亮极光 Bright Aurora — 舒适暗底 + 高亮青薄荷 CTA */
 :root {
-  --background: 240 10% 3.5%;
-  --foreground: 0 0% 100%;
-  --primary: 239 84% 67%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 240 8% 12%;
-  --secondary-foreground: 0 0% 100%;
-  --muted: 240 6% 15%;
-  --muted-foreground: 240 5% 64%;
-  --accent: 239 84% 14%;
-  --accent-foreground: 239 84% 75%;
-  --card: 240 8% 8%;
-  --card-foreground: 0 0% 100%;
-  --border: 240 6% 16%;
-  --input: 240 6% 16%;
+  --brand-g1: #20f0d8;
+  --brand-g2: #8affc0;
+  --brand-active: #5cffe0;
+  --brand-accent: #ffb060;
+  --brand-on-btn: #042018;
+  --brand-ink: #060a0c;
+  --brand-surface: #0c1418;
+  --brand-panel: #152228;
+
+  --background: 200 25% 3.5%;
+  --foreground: 0 0% 98%;
+  --primary: 172 87% 53%;
+  --primary-foreground: 168 78% 6%;
+  --secondary: 200 18% 10%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 200 14% 14%;
+  --muted-foreground: 190 8% 60%;
+  --accent: 172 40% 12%;
+  --accent-foreground: 168 90% 72%;
+  --card: 200 18% 7%;
+  --card-foreground: 0 0% 98%;
+  --border: 200 12% 16%;
+  --input: 200 12% 16%;
   --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
-  --ring: 239 84% 67%;
+  --ring: 172 87% 53%;
   --radius: 0.625rem;
 }
 
@@ -62,21 +71,19 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-/* 背景丰富层 - 底部渐变 + 微光 */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   background:
-    radial-gradient(ellipse 80% 50% at 50% -20%, hsl(239 84% 67% / 0.06) 0%, transparent 60%),
-    radial-gradient(ellipse 50% 40% at 20% 80%, hsl(271 91% 65% / 0.04) 0%, transparent 50%);
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgb(32 240 216 / 0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 45% 40% at 85% 70%, rgb(255 176 96 / 0.04) 0%, transparent 50%);
   pointer-events: none;
   z-index: 0;
 }
 body > * { position: relative; z-index: 1; }
 html { scroll-behavior: smooth; }
 
-/* === 玻璃拟态 === */
 .glass {
   background: hsl(var(--card) / 0.5);
   backdrop-filter: blur(16px);
@@ -90,30 +97,44 @@ html { scroll-behavior: smooth; }
   border: 1px solid hsl(var(--border) / 0.5);
 }
 
-/* === 渐变文字 === */
 .gradient-text {
-  background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
+  background: linear-gradient(135deg, var(--brand-g1), var(--brand-active) 50%, var(--brand-g2));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 .gradient-text-warm {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: linear-gradient(135deg, var(--brand-g1), var(--brand-g2));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-/* === 发光 === */
-.glow { box-shadow: 0 0 40px hsl(var(--primary) / 0.12), 0 0 80px hsl(var(--primary) / 0.04); }
-.glow-strong { box-shadow: 0 0 60px hsl(var(--primary) / 0.25), 0 0 120px hsl(var(--primary) / 0.08); }
+.btn-brand {
+  color: var(--brand-on-btn);
+  background: linear-gradient(78deg, var(--brand-g1), var(--brand-g2));
+  font-weight: 600;
+  transition: filter 0.2s, opacity 0.2s;
+}
+.btn-brand:hover { filter: brightness(1.05); }
+.btn-brand:active { opacity: 0.92; }
+.btn-brand:disabled {
+  color: #696e77;
+  background: #363a3f;
+  filter: none;
+}
 
-/* === 滚动条 === */
+.glow {
+  box-shadow: 0 0 40px rgb(32 240 216 / 0.14), 0 0 80px rgb(32 240 216 / 0.05);
+}
+.glow-strong {
+  box-shadow: 0 0 60px rgb(32 240 216 / 0.22), 0 0 120px rgb(32 240 216 / 0.08);
+}
+
 ::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 3px; }
 
-/* === 动画 === */
 @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-16px)} }
 @keyframes pulse-glow { 0%,100%{opacity:.35} 50%{opacity:.7} }
 @keyframes gradient-shift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }

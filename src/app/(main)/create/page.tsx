@@ -488,7 +488,7 @@ export default function CreatePage() {
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-card shadow-2xl p-6">
             <div className="flex items-start justify-between mb-3">
               <div>
-                <h2 className="text-lg font-semibold bg-gradient-to-r from-[#6366f1] to-[#a855f7] bg-clip-text text-transparent">
+                <h2 className="text-lg font-semibold bg-gradient-to-r from-[var(--brand-g1)] to-[var(--brand-g2)] bg-clip-text text-transparent">
                   正在设计提示词
                 </h2>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -508,7 +508,7 @@ export default function CreatePage() {
             </div>
             <div className="h-1.5 rounded-full bg-secondary overflow-hidden mb-5">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#6366f1] to-[#a855f7] transition-all duration-1000"
+                className="h-full rounded-full bg-gradient-to-r from-[var(--brand-g1)] to-[var(--brand-g2)] transition-all duration-1000"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -561,7 +561,7 @@ export default function CreatePage() {
 
             {template && (
               <div className="flex items-center gap-2 rounded-xl border border-[#272a2d] bg-[#212225] px-3 py-2 text-sm">
-                <Sparkles className="h-4 w-4 shrink-0 text-[#c5f42e]" />
+                <Sparkles className="h-4 w-4 shrink-0 text-[var(--brand-active)]" />
                 <span className="text-[#edeef0]/80">
                   模板：<span className="font-medium text-[#edeef0]">{template.title}</span>
                 </span>
@@ -582,7 +582,7 @@ export default function CreatePage() {
                         <img src={img.preview} alt="" className={cn("h-[120px] w-[120px] rounded-xl object-cover ring-1 ring-white/10", img.uploading && "opacity-50")} />
                         {img.uploading && (
                           <div className="absolute inset-0 flex items-center justify-center">
-                            <Loader2 className="h-5 w-5 animate-spin text-[#c5f42e]" />
+                            <Loader2 className="h-5 w-5 animate-spin text-[var(--brand-active)]" />
                           </div>
                         )}
                         <button
@@ -629,7 +629,7 @@ export default function CreatePage() {
                     type="button"
                     onClick={handleEnhance}
                     disabled={enhancing || generating || syncing || !prompt.trim()}
-                    className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] transition hover:text-[#c5f42e] disabled:opacity-40"
+                    className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] transition hover:text-[var(--brand-active)] disabled:opacity-40"
                   >
                     {enhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
                     {enhancing ? "设计中…" : "AI设计分镜"}
@@ -657,7 +657,7 @@ export default function CreatePage() {
             {hasScript && (
               <div className="overflow-hidden rounded-xl border border-[#272a2d] bg-[#141516]">
                 <div className="flex items-center gap-2 border-b border-white/[0.06] bg-white/[0.03] px-3 py-2">
-                  <Sparkles className="h-3.5 w-3.5 text-[#c5f42e]" />
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--brand-active)]" />
                   <span className="text-xs font-medium text-[#edeef0]/80">分镜脚本</span>
                   <Badge className="border-0 bg-[rgba(221,234,248,0.08)] px-1.5 py-0 text-[10px] text-[#b0b4ba]">
                     {enhanceSource === "llm" ? "AI 导演" : "模板引擎"}
@@ -740,7 +740,7 @@ export default function CreatePage() {
                   className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] hover:text-[#edeef0]"
                 >
                   {allSelected ? (
-                    <CheckSquare className="h-3.5 w-3.5 text-[#c5f42e]" />
+                    <CheckSquare className="h-3.5 w-3.5 text-[var(--brand-active)]" />
                   ) : (
                     <Square className="h-3.5 w-3.5" />
                   )}
@@ -750,7 +750,7 @@ export default function CreatePage() {
             </div>
             {someSelected && (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-[#c5f42e]">已选 {selectedIds.size}</span>
+                <span className="text-xs text-[var(--brand-active)]">已选 {selectedIds.size}</span>
                 <Button
                   size="sm"
                   variant="outline"
@@ -800,7 +800,7 @@ export default function CreatePage() {
                           className="shrink-0 text-[#b0b4ba] hover:text-[#edeef0]"
                         >
                           {checked ? (
-                            <CheckSquare className="h-4 w-4 text-[#c5f42e]" />
+                            <CheckSquare className="h-4 w-4 text-[var(--brand-active)]" />
                           ) : (
                             <Square className="h-4 w-4" />
                           )}
@@ -832,7 +832,7 @@ export default function CreatePage() {
                           ) : (
                             <div className="flex h-full items-center justify-center text-white/25">
                               {pending ? (
-                                <Loader2 className="h-7 w-7 animate-spin text-[#c5f42e]/80" />
+                                <Loader2 className="h-7 w-7 animate-spin text-[var(--brand-active)]/80" />
                               ) : (
                                 <Video className="h-7 w-7" />
                               )}

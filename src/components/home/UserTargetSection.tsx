@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Users, Store, Building2, GraduationCap, Check } from "lucide-react";
 
 const targets = [
-  { icon: Users, title: "内容创作者", desc: "快速产出爆款内容，降低创作成本", points: ["50+ 模板库即取即用", "一键复制 3 分钟出片", "多风格适配多平台分发"], color: "from-violet-500/20 to-purple-600/20", iconColor: "text-violet-400" },
+  { icon: Users, title: "内容创作者", desc: "快速产出爆款内容，降低创作成本", points: ["50+ 模板库即取即用", "一键复制 3 分钟出片", "多风格适配多平台分发"], color: "from-[var(--brand-g1)]/20 to-[var(--brand-g2)]/20", iconColor: "text-[var(--brand-active)]" },
   { icon: Store, title: "电商卖家", desc: "批量制作商品推广视频，提升店铺转化", points: ["全品类电商模板覆盖", "智能商品分析", "低成本高效转化"], color: "from-blue-500/20 to-cyan-600/20", iconColor: "text-blue-400" },
   { icon: Building2, title: "企业用户", desc: "统一品牌风格，批量制作标准化物料", points: ["品牌自定义模板", "视觉一致性保障", "全球市场适配"], color: "from-amber-500/20 to-orange-600/20", iconColor: "text-amber-400" },
   { icon: GraduationCap, title: "教育/学生", desc: "课程推广、教学视频快速制作", points: ["AI 剪辑降低门槛", "快速生成教学视频", "多语言配音字幕"], color: "from-emerald-500/20 to-teal-600/20", iconColor: "text-emerald-400" },

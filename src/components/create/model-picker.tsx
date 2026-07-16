@@ -116,7 +116,7 @@ export function ModelPicker({ value, models, onChange, disabled, className }: Mo
                     <span className="mt-0.5 block truncate text-[11px] text-[#b0b4ba]">{m.desc}</span>
                   )}
                 </span>
-                {active && <Check className="h-4 w-4 shrink-0 text-[#c5f42e]" strokeWidth={2.5} />}
+                {active && <Check className="h-4 w-4 shrink-0 text-[var(--brand-active)]" strokeWidth={2.5} />}
               </button>
             );
           })}

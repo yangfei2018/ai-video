@@ -491,7 +491,7 @@ export default function CreateImagePage() {
                   type="button"
                   disabled={enhancing || !prompt.trim()}
                   onClick={handleEnhance}
-                  className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] transition hover:text-[#c5f42e] disabled:opacity-40"
+                  className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] transition hover:text-[var(--brand-active)] disabled:opacity-40"
                 >
                   {enhancing ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -542,7 +542,7 @@ export default function CreateImagePage() {
                   className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] hover:text-[#edeef0]"
                 >
                   {allSelected ? (
-                    <CheckSquare className="h-3.5 w-3.5 text-[#c5f42e]" />
+                    <CheckSquare className="h-3.5 w-3.5 text-[var(--brand-active)]" />
                   ) : (
                     <Square className="h-3.5 w-3.5" />
                   )}
@@ -552,7 +552,7 @@ export default function CreateImagePage() {
             </div>
             {someSelected && (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-[#c5f42e]">已选 {selectedIds.size}</span>
+                <span className="text-xs text-[var(--brand-active)]">已选 {selectedIds.size}</span>
                 <Button
                   size="sm"
                   variant="outline"
@@ -604,7 +604,7 @@ export default function CreateImagePage() {
                           className="shrink-0 text-[#b0b4ba] hover:text-[#edeef0]"
                         >
                           {checked ? (
-                            <CheckSquare className="h-4 w-4 text-[#c5f42e]" />
+                            <CheckSquare className="h-4 w-4 text-[var(--brand-active)]" />
                           ) : (
                             <Square className="h-4 w-4" />
                           )}
@@ -665,7 +665,7 @@ export default function CreateImagePage() {
                           ) : (
                             <div className="flex h-full items-center justify-center text-white/25">
                               {pending ? (
-                                <Loader2 className="h-7 w-7 animate-spin text-[#c5f42e]/80" />
+                                <Loader2 className="h-7 w-7 animate-spin text-[var(--brand-active)]/80" />
                               ) : (
                                 <ImageIcon className="h-7 w-7" />
                               )}

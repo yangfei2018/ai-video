@@ -154,15 +154,13 @@ export function CreateActionBar({
         onClick={onGenerate}
         disabled={disabled}
         className={cn(
-          "inline-flex h-10 min-w-[132px] shrink-0 items-center justify-center gap-1 rounded-full px-4 text-sm font-semibold transition",
-          "bg-[linear-gradient(78deg,#2cff9d,#c5f42e)] text-[#1c2024]",
-          "hover:brightness-105 active:opacity-90",
-          "disabled:pointer-events-none disabled:bg-[#363a3f] disabled:bg-none disabled:text-[#696e77]"
+          "btn-brand inline-flex h-10 min-w-[132px] shrink-0 items-center justify-center gap-1 rounded-full px-4 text-sm border-0",
+          "disabled:pointer-events-none"
         )}
       >
         {loadingLabel ? (
           <>
-            <span className="h-4 w-4 rounded-full border-2 border-[#1c2024]/30 border-t-[#1c2024] animate-spin" />
+            <span className="h-4 w-4 rounded-full border-2 border-[var(--brand-on-btn)]/30 border-t-[var(--brand-on-btn)] animate-spin" />
             <span className="max-w-[100px] truncate text-xs">{loadingLabel}</span>
           </>
         ) : (

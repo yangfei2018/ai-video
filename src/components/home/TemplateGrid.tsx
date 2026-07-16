@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 const categories = ["全部", "服饰时尚", "美妆护肤", "食品饮料", "3C数码", "家居生活", "运动户外"];
 const templates = [
-  { id: "1", title: "夏季连衣裙展示", category: "服饰时尚", type: "商品展示", views: "2.3", gradient: "from-violet-500/20 to-purple-600/20" },
+  { id: "1", title: "夏季连衣裙展示", category: "服饰时尚", type: "商品展示", views: "2.3", gradient: "from-[var(--brand-g1)]/20 to-[var(--brand-g2)]/20" },
   { id: "2", title: "护肤品成分解析", category: "美妆护肤", type: "知识科普", views: "1.8", gradient: "from-pink-500/20 to-rose-600/20" },
   { id: "3", title: "零食开箱测评", category: "食品饮料", type: "UGC种草", views: "3.5", gradient: "from-amber-500/20 to-orange-600/20" },
   { id: "4", title: "无线耳机体验", category: "3C数码", type: "产品测评", views: "1.2", gradient: "from-slate-500/20 to-gray-600/20" },

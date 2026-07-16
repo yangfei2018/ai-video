@@ -29,12 +29,12 @@ export function CreateShell({
   className,
 }: CreateShellProps) {
   return (
-    <div className={cn("flex h-full flex-col bg-[#0c0c0e]", className)}>
+    <div className={cn("flex h-full flex-col bg-[var(--brand-ink)]", className)}>
       <div className="flex min-h-0 flex-1 gap-4 px-4 pb-4 pt-3 md:px-6 md:pb-6">
         <aside
           className={cn(
             "flex w-[min(500px,42vw)] min-w-[340px] max-w-[500px] shrink-0 flex-col",
-            "overflow-hidden rounded-3xl border border-[#212225] bg-[#18191b]"
+            "overflow-hidden rounded-3xl border border-white/[0.06] bg-[var(--brand-panel)]"
           )}
         >
           <div className="px-6 pt-6">

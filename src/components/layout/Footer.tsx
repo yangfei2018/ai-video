@@ -7,7 +7,7 @@ export function Footer() {
       <div className="container mx-auto px-4 py-12">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <Link href="/" className="flex items-center gap-2.5 font-bold text-lg">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-purple-500 text-white">
+            <div className="btn-brand flex h-8 w-8 items-center justify-center rounded-lg">
               <Video className="h-4 w-4" />
             </div>
             <span className="gradient-text-warm font-bold">AI Video Studio</span>

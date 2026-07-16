@@ -21,19 +21,19 @@ export function HeroBanner() {
           animate={{ scale: [1, 1.08, 1], opacity: [0.4, 0.6, 0.4] }}
           transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
           className="absolute -top-1/3 left-1/2 -translate-x-1/2 w-[900px] h-[900px] rounded-full"
-          style={{ background: "radial-gradient(circle, hsl(25 95% 55% / 0.12) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgb(32 240 216 / 0.14) 0%, transparent 70%)" }}
         />
         <motion.div
           animate={{ scale: [1.08, 1, 1.08], opacity: [0.25, 0.45, 0.25] }}
           transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
           className="absolute top-1/3 -right-1/4 w-[500px] h-[500px] rounded-full"
-          style={{ background: "radial-gradient(circle, hsl(326 90% 60% / 0.08) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgb(138 255 192 / 0.1) 0%, transparent 70%)" }}
         />
         <motion.div
           animate={{ scale: [1, 1.15, 1], opacity: [0.15, 0.35, 0.15] }}
           transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
           className="absolute -bottom-1/4 -left-1/4 w-[500px] h-[500px] rounded-full"
-          style={{ background: "radial-gradient(circle, hsl(190 80% 60% / 0.06) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgb(255 176 96 / 0.06) 0%, transparent 70%)" }}
         />
         {/* 网格纹理 */}
         <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_70%_50%_at_50%_0%,black_35%,transparent_65%)]" />
@@ -80,7 +80,7 @@ export function HeroBanner() {
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5 }}
             className="flex flex-col sm:flex-row gap-4 justify-center mb-16"
           >
-            <Button size="lg" className="text-base h-14 px-10 gap-2 glow bg-gradient-to-r from-[#6366f1] to-[#a855f7] hover:from-[#6366f1]/90 hover:to-[#a855f7]/90 text-white font-semibold shadow-lg shadow-[#6366f1]/25" asChild>
+            <Button size="lg" className="btn-brand text-base h-14 px-10 gap-2 glow border-0" asChild>
               <Link href="/create"><Zap className="h-5 w-5" />立即开始创作<ArrowRight className="h-5 w-5" /></Link>
             </Button>
             <Button variant="outline" size="lg" className="text-base h-14 px-10 gap-2 border-white/10 hover:bg-white/5" asChild>

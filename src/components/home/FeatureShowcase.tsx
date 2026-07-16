@@ -4,10 +4,10 @@ import { motion } from "framer-motion";
 import { Video, LayoutTemplate, Wand2, Cpu, ArrowUpRight } from "lucide-react";
 
 const features = [
-  { icon: Video, title: "AI 视频生成", desc: "支持文生视频、图生视频，接入 Seedance/可灵/即梦/通义万相顶级模型。", color: "from-violet-500 to-purple-600", bgGrad: "from-violet-500/10 to-purple-600/5" },
-  { icon: LayoutTemplate, title: "电商模板库", desc: "50+ 精选电商场景模板，覆盖服装、美妆、食品、3C、家居全品类。", color: "from-blue-500 to-cyan-500", bgGrad: "from-blue-500/10 to-cyan-500/5" },
-  { icon: Wand2, title: "一键智能套用", desc: "上传素材 → 选模板 → AI 自动生成，无需专业剪辑技能，3 分钟搞定。", color: "from-amber-500 to-orange-500", bgGrad: "from-amber-500/10 to-orange-500/5" },
-  { icon: Cpu, title: "多模型灵活切换", desc: "平台自动推荐最优模型，也可手动选择，灵活控制成本与效果。", color: "from-emerald-500 to-green-500", bgGrad: "from-emerald-500/10 to-green-500/5" },
+  { icon: Video, title: "AI 视频生成", desc: "支持文生视频、图生视频，接入 Seedance/可灵/即梦/通义万相顶级模型。", color: "from-[var(--brand-g1)] to-[var(--brand-g2)]", bgGrad: "from-[var(--brand-g1)]/10 to-[var(--brand-g2)]/5" },
+  { icon: LayoutTemplate, title: "电商模板库", desc: "50+ 精选电商场景模板，覆盖服装、美妆、食品、3C、家居全品类。", color: "from-cyan-500 to-teal-400", bgGrad: "from-cyan-500/10 to-teal-400/5" },
+  { icon: Wand2, title: "一键智能套用", desc: "上传素材 → 选模板 → AI 自动生成，无需专业剪辑技能，3 分钟搞定。", color: "from-[var(--brand-accent)] to-amber-400", bgGrad: "from-[var(--brand-accent)]/10 to-amber-400/5" },
+  { icon: Cpu, title: "多模型灵活切换", desc: "平台自动推荐最优模型，也可手动选择，灵活控制成本与效果。", color: "from-[var(--brand-g2)] to-emerald-400", bgGrad: "from-[var(--brand-g2)]/10 to-emerald-400/5" },
 ];
 
 export function FeatureShowcase() {

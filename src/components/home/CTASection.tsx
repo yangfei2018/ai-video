@@ -17,7 +17,20 @@ export function CTASection() {
           className="relative rounded-3xl overflow-hidden"
         >
           {/* 动态渐变背景 */}
-          <div className="absolute inset-0 animate-gradient bg-gradient-to-br from-primary via-purple-600 via-pink-500 to-primary" />
+          <div
+            className="absolute inset-0 animate-gradient"
+            style={{
+              background:
+                "linear-gradient(135deg, #0a2a28 0%, #124038 35%, #1a3a28 65%, #0c2020 100%)",
+            }}
+          />
+          <div
+            className="absolute inset-0 opacity-70"
+            style={{
+              background:
+                "radial-gradient(ellipse 70% 60% at 30% 20%, rgb(32 240 216 / 0.35), transparent 55%), radial-gradient(ellipse 50% 50% at 80% 80%, rgb(138 255 192 / 0.22), transparent 50%), radial-gradient(ellipse 40% 40% at 60% 40%, rgb(255 176 96 / 0.12), transparent 45%)",
+            }}
+          />
 
           {/* 装饰层 */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -51,7 +64,7 @@ export function CTASection() {
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
-                <Button size="lg" variant="secondary" className="text-base h-14 px-10 gap-2 font-semibold" asChild>
+                <Button size="lg" className="btn-brand text-base h-14 px-10 gap-2 border-0 glow" asChild>
                   <Link href="/create">
                     <Zap className="h-5 w-5" />
                     免费开始创作

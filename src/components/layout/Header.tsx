@@ -31,7 +31,7 @@ export function Header() {
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-8">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white shadow-lg shadow-[#6366f1]/20">
+          <div className="btn-brand flex h-9 w-9 items-center justify-center rounded-lg glow">
             <Video className="h-5 w-5" />
           </div>
           <span className="hidden sm:inline gradient-text-warm font-semibold text-lg">
@@ -42,7 +42,10 @@ export function Header() {
         {/* Nav - 居中 */}
         <nav className="hidden md:flex items-center gap-8">
           {siteConfig.nav.main.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive =
+              item.href === "/create"
+                ? pathname.startsWith("/create")
+                : pathname === item.href;
             return (
               <Link
                 key={item.href}
@@ -56,7 +59,7 @@ export function Header() {
               >
                 {item.label}
                 {isActive && (
-                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[#6366f1]" />
+                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[var(--brand-g1)]" />
                 )}
               </Link>
             );
@@ -77,7 +80,7 @@ export function Header() {
               <button onClick={() => signOut({ callbackUrl: "/" })} className="text-[17px] text-white/35 hover:text-white/70 transition-colors tracking-wide flex items-center gap-1.5" title="退出登录">
                 <LogOut className="h-4 w-4" />
               </button>
-              <Button className="gap-1.5 bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white shadow-lg shadow-[#6366f1]/20" asChild>
+              <Button className="btn-brand gap-1.5 glow border-0" asChild>
                 <Link href="/create"><Sparkles className="h-4 w-4" />开始创作</Link>
               </Button>
             </>
@@ -86,7 +89,7 @@ export function Header() {
               <Link href="/login" className="text-[17px] text-white/65 hover:text-white transition-colors tracking-wide">
                 登录
               </Link>
-              <Button className="gap-1.5 bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white shadow-lg shadow-[#6366f1]/20" asChild>
+              <Button className="btn-brand gap-1.5 glow border-0" asChild>
                 <Link href="/create"><Sparkles className="h-4 w-4" />免费试用</Link>
               </Button>
             </>
@@ -113,12 +116,12 @@ export function Header() {
                 {isLoggedIn ? (
                   <>
                     <Button variant="outline" className="flex-1 border-white/10 text-white/70" asChild><Link href="/dashboard"><LayoutDashboard className="h-4 w-4 mr-1" />仪表盘</Link></Button>
-                    <Button className="flex-1 gap-1 bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white" asChild><Link href="/create"><Sparkles className="h-4 w-4" />开始创作</Link></Button>
+                    <Button className="btn-brand flex-1 gap-1 border-0" asChild><Link href="/create"><Sparkles className="h-4 w-4" />开始创作</Link></Button>
                   </>
                 ) : (
                   <>
                     <Button variant="outline" className="flex-1 border-white/10 text-white/70" asChild><Link href="/login">登录</Link></Button>
-                    <Button className="flex-1 gap-1 bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white" asChild><Link href="/create"><Sparkles className="h-4 w-4" />免费试用</Link></Button>
+                    <Button className="btn-brand flex-1 gap-1 border-0" asChild><Link href="/create"><Sparkles className="h-4 w-4" />免费试用</Link></Button>
                   </>
                 )}
               </div>
