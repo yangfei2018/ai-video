@@ -199,6 +199,30 @@ export default function CreateImagePage() {
     }
   };
 
+  // ref 用于防抖自动触发
+  const enhanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handleEnhanceRef = useRef(handleEnhance);
+  handleEnhanceRef.current = handleEnhance;
+  const lastEnhancedPromptRef = useRef("");
+
+  // 自动增强：输入文字后 1.5s 防抖自动触发
+  useEffect(() => {
+    const trimmed = prompt.trim();
+    if (!trimmed || trimmed.length < 5) return;
+    if (enhancing || generating) return;
+    if (trimmed === lastEnhancedPromptRef.current) return; // 已润色过不再重复
+
+    if (enhanceTimerRef.current) clearTimeout(enhanceTimerRef.current);
+    enhanceTimerRef.current = setTimeout(() => {
+      lastEnhancedPromptRef.current = trimmed;
+      handleEnhanceRef.current();
+    }, 1500);
+
+    return () => {
+      if (enhanceTimerRef.current) clearTimeout(enhanceTimerRef.current);
+    };
+  }, [prompt, enhancing, generating]);
+
   const pollTask = (taskId: string) => {
     if (pollRef.current) clearInterval(pollRef.current);
     pollRef.current = setInterval(async () => {
@@ -487,25 +511,12 @@ export default function CreateImagePage() {
             <div>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <p className="text-sm font-medium text-[#edeef0]">提示词</p>
-                <button
-                  type="button"
-                  disabled={enhancing || !prompt.trim()}
-                  onClick={handleEnhance}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-all duration-200",
-                    prompt.trim()
-                      ? "text-[var(--brand-active)] shadow-[0_0_10px_rgba(99,102,241,0.2)] hover:shadow-[0_0_18px_rgba(99,102,241,0.4)] hover:brightness-110"
-                      : "text-[#b0b4ba]",
-                    "disabled:opacity-40"
-                  )}
-                >
-                  {enhancing ? (
+                {enhancing && (
+                  <span className="inline-flex items-center gap-1 text-xs text-[var(--brand-active)]">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Wand2 className="h-3.5 w-3.5" />
-                  )}
-                  AI润色
-                </button>
+                    AI 润色中…
+                  </span>
+                )}
               </div>
               <div className="rounded-xl border border-[#272a2d] bg-[#0c0c0e]/40">
                 <textarea

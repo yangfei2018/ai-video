@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Upload, Play, Loader2, XCircle,
   Wand2, Dices, Sparkles, X, Check, ChevronDown, ChevronUp,
@@ -108,6 +108,23 @@ export default function CreatePage() {
 
   const hasScript = chineseScript !== null || englishScript !== null;
   const m = models.find((x) => x.id === selectedModel);
+  const enhanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 自动增强：输入文字后 1.5s 防抖自动触发 AI 设计分镜
+  useEffect(() => {
+    if (!prompt.trim() || prompt.trim().length < 5) return;
+    if (enhancing || generating || syncing) return;
+    if (hasScript) return; // 已有脚本不再重复触发
+
+    if (enhanceTimerRef.current) clearTimeout(enhanceTimerRef.current);
+    enhanceTimerRef.current = setTimeout(() => {
+      handleEnhanceRef.current?.();
+    }, 1500);
+
+    return () => {
+      if (enhanceTimerRef.current) clearTimeout(enhanceTimerRef.current);
+    };
+  }, [prompt, enhancing, generating, syncing, hasScript]);
 
   const loadHistory = useCallback(async () => {
     try {
@@ -244,6 +261,10 @@ export default function CreatePage() {
       setEnhanceAbort(null);
     }
   };
+
+  // ref 用于防抖自动触发，必须在 handleEnhance 定义之后赋值
+  const handleEnhanceRef = useRef(handleEnhance);
+  handleEnhanceRef.current = handleEnhance;
 
   const resolveEnglishForSubmit = async (): Promise<string | null> => {
     if (!englishScript?.trim() && !chineseScript?.trim()) return prompt || null;
@@ -625,21 +646,12 @@ export default function CreatePage() {
                     <Dices className="h-3.5 w-3.5" />
                     随机
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleEnhance}
-                    disabled={enhancing || generating || syncing || !prompt.trim()}
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-all duration-200",
-                      prompt.trim()
-                        ? "text-[var(--brand-active)] shadow-[0_0_10px_rgba(99,102,241,0.2)] hover:shadow-[0_0_18px_rgba(99,102,241,0.4)] hover:brightness-110"
-                        : "text-[#b0b4ba]",
-                      "disabled:opacity-40"
-                    )}
-                  >
-                    {enhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
-                    {enhancing ? "设计中…" : "AI设计分镜"}
-                  </button>
+                  {enhancing && (
+                    <span className="inline-flex items-center gap-1 text-xs text-[var(--brand-active)]">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      AI 设计中…
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="rounded-xl border border-[#272a2d] bg-[#0c0c0e]/40">
