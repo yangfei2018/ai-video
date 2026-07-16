@@ -15,9 +15,11 @@ model User {
   name          String?
   avatar        String?
   password      String?
-  role          String   @default("user")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  role              String   @default("user")
+  inviteCode        String?  @unique
+  removeAiWatermark Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   credits       UserCredits?
   transactions  CreditTransaction[]

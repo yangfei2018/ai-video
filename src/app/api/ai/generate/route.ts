@@ -152,8 +152,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "不支持的生成类型" }, { status: 400 });
     }
 
-    const user = await prisma.user.findUnique({ where: { id: session.user.id } });
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { role: true, removeAiWatermark: true },
+    });
     const isAdmin = user?.role === "admin";
+    const watermark = !user?.removeAiWatermark;
 
     // ── 图片分支 ──
     if (IMAGE_TYPES.has(type)) {
@@ -197,7 +201,7 @@ export async function POST(req: NextRequest) {
         size: resolved.size,
         sizeTier: resolved.sizeTier,
         n: resolved.n,
-        watermark: false,
+        watermark,
       };
 
       const result = await createAndEnqueue({
@@ -269,7 +273,7 @@ export async function POST(req: NextRequest) {
       aspectRatio: resolved.aspectRatio,
       resolution: resolved.resolution,
       videoMode: resolved.videoMode,
-      watermark: false,
+      watermark,
     };
 
     const result = await createAndEnqueue({

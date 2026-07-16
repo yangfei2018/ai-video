@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import {
   Clapperboard,
   Image as ImageIcon,
   LayoutDashboard,
   Library,
-  LogOut,
-  User,
   Video,
   Wallet,
 } from "lucide-react";
@@ -92,22 +90,7 @@ export function AppSidebar() {
       </nav>
 
       <div className="flex flex-col gap-3 px-1">
-        {isLoggedIn ? (
-          <>
-            <div className="flex items-center gap-2 truncate px-2 text-sm text-[var(--brand-muted,#8EA0A4)]">
-              <User className="h-4 w-4 shrink-0" />
-              <span className="truncate">{session.user?.name || session.user?.email}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => signOut({ callbackUrl: "/" })}
-              className="flex items-center gap-2 rounded-xl px-2 py-2 text-sm text-[var(--brand-muted,#8EA0A4)] transition hover:bg-white/5 hover:text-[#edeef0]"
-            >
-              <LogOut className="h-4 w-4" />
-              退出登录
-            </button>
-          </>
-        ) : (
+        {!isLoggedIn && (
           <Link
             href="/login"
             className="btn-brand flex items-center justify-center rounded-full px-3 py-2.5 text-sm"

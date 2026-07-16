@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [credits, setCredits] = useState<number | null>(null);
   const pathname = usePathname();
   const { data: session, status } = useSession();
   const isLoggedIn = status === "authenticated" && session;
@@ -22,6 +23,18 @@ export function Header() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const initial = (session.user as { credits?: number })?.credits;
+    if (typeof initial === "number") setCredits(initial);
+    fetch("/api/user/credits")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.data?.balance != null) setCredits(data.data.balance);
+      })
+      .catch(() => {});
+  }, [isLoggedIn, session]);
 
   return (
     <header className={cn(
@@ -70,6 +83,13 @@ export function Header() {
         <div className="hidden md:flex items-center gap-3">
           {isLoggedIn ? (
             <>
+              <Link
+                href="/pricing"
+                className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-sm text-white/80 transition hover:border-[var(--brand-active)]/30"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[var(--brand-active)]" />
+                <span className="tabular-nums">{credits ?? (session.user as { credits?: number })?.credits ?? 0}</span>
+              </Link>
               <Link href="/dashboard" className="text-[17px] text-white/65 hover:text-white transition-colors tracking-wide flex items-center gap-1.5">
                 <LayoutDashboard className="h-4 w-4" />仪表盘
               </Link>
