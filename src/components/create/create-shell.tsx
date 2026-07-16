@@ -38,24 +38,24 @@ export function CreateShell({
             "w-[min(480px,42vw)] min-w-[380px] max-w-[520px]"
           )}
         >
-          <div className="px-7 pt-6 pb-4">
+          <div className="pl-8 pr-7 pt-6 pb-4">
             <CreateModeTabs active={active} />
             <h1 className="mt-4 text-[22px] font-semibold tracking-tight text-white">{title}</h1>
             {subtitle && <p className="mt-1.5 text-xs leading-relaxed text-white/40">{subtitle}</p>}
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-7 pb-5">{left}</div>
+          <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pl-8 pr-7 pb-5">{left}</div>
 
-          <div className="border-t border-white/[0.06] px-7 py-4">{footer}</div>
+          <div className="border-t border-white/[0.06] pl-8 pr-7 py-4">{footer}</div>
         </aside>
 
         <main className="relative flex min-w-0 flex-1 flex-col bg-[#0c0c0e]">
           {rightHeader && (
-            <div className="flex items-center justify-between gap-3 border-b border-white/[0.05] px-6 py-3">
+            <div className="flex items-center justify-between gap-3 border-b border-white/[0.05] px-8 py-3">
               {rightHeader}
             </div>
           )}
-          <div className="min-h-0 flex-1 overflow-y-auto">{right}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-2">{right}</div>
         </main>
       </div>
     </div>
