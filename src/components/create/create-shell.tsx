@@ -29,7 +29,7 @@ export function CreateShell({
   className,
 }: CreateShellProps) {
   return (
-    <div className={cn("flex h-full flex-col bg-[var(--brand-ink)]", className)}>
+    <div className={cn("flex h-full min-h-0 flex-1 flex-col bg-[var(--brand-ink)]", className)}>
       <div className="flex min-h-0 flex-1 gap-4 px-4 pb-4 pt-3 md:px-6 md:pb-6">
         <aside
           className={cn(

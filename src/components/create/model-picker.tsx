@@ -20,30 +20,7 @@ const ICON_MAP: Record<ModelIconKind, LucideIcon> = {
   gpt: Sparkles,
 };
 
-/** 模型图标实际图片（本地资源） */
-const LOGO_SRC: Partial<Record<ModelIconKind, string>> = {
-  video: "/icons/seedream-logo.png",
-  image: "/icons/seedream-logo.png",
-  gpt: "/icons/gpt-logo.png",
-};
-
 function ModelThumb({ kind, active }: { kind?: ModelIconKind; active?: boolean }) {
-  const src = kind ? LOGO_SRC[kind] : undefined;
-
-  if (src) {
-    return (
-      <span
-        className={cn(
-          "flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl",
-          kind === "gpt" ? "bg-white" : "bg-white",
-          active && "ring-1 ring-white/10"
-        )}
-      >
-        <img src={src} alt={kind} className="h-10 w-10 object-contain" />
-      </span>
-    );
-  }
-
   const Icon = ICON_MAP[kind || "image"];
   return (
     <span

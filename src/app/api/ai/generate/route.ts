@@ -3,10 +3,10 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { imageQueue, videoQueue } from "@/lib/queue";
 import { getAvailableModels } from "@/lib/ai/gateway";
-import { enhancePromptSmart } from "@/lib/ai/llm-enhancer";
 import { assertPublicImageUrl } from "@/lib/oss";
 import { resolveGenerationParams } from "@/lib/ai/seedance-config";
 import { resolveImageParams } from "@/lib/ai/seedream-config";
+import { enhancePrompt } from "@/lib/prompt-enhancer";
 import type { AIType } from "@/types";
 
 const IMAGE_TYPES = new Set<AIType>(["text2image", "image2image"]);
@@ -242,19 +242,19 @@ export async function POST(req: NextRequest) {
       if (typeof tplConfig.scriptSkeleton === "string") effectiveSkeleton = tplConfig.scriptSkeleton;
     }
 
+    // LLM 分镜只走 /api/ai/enhance-prompt；此处生成请求不再同步调用大模型，
+    // 避免「一点生成就卡住数分钟」。无预生成脚本时仅用轻量规则引擎包装。
     const prompt = rawPrompt
-      ? (
-          await enhancePromptSmart(rawPrompt, {
+      ? Boolean(skipEnhance)
+        ? String(rawPrompt).trim()
+        : enhancePrompt(String(rawPrompt).trim(), {
             aspectRatio: resolved.aspectRatio,
             duration: resolved.duration,
             resolution: resolved.resolution,
             category,
             hook,
             scriptSkeleton: effectiveSkeleton,
-            skipEnhance: Boolean(skipEnhance),
-            hasImage: type === "image2video" && Boolean(imageUrl),
           })
-        ).prompt
       : rawPrompt;
 
     const models = getAvailableModels(["text2video", "image2video"]);

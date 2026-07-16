@@ -199,30 +199,6 @@ export default function CreateImagePage() {
     }
   };
 
-  // ref 用于防抖自动触发
-  const enhanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const handleEnhanceRef = useRef(handleEnhance);
-  handleEnhanceRef.current = handleEnhance;
-  const lastEnhancedPromptRef = useRef("");
-
-  // 自动增强：输入文字后 1.5s 防抖自动触发
-  useEffect(() => {
-    const trimmed = prompt.trim();
-    if (!trimmed || trimmed.length < 5) return;
-    if (enhancing || generating) return;
-    if (trimmed === lastEnhancedPromptRef.current) return; // 已润色过不再重复
-
-    if (enhanceTimerRef.current) clearTimeout(enhanceTimerRef.current);
-    enhanceTimerRef.current = setTimeout(() => {
-      lastEnhancedPromptRef.current = trimmed;
-      handleEnhanceRef.current();
-    }, 1500);
-
-    return () => {
-      if (enhanceTimerRef.current) clearTimeout(enhanceTimerRef.current);
-    };
-  }, [prompt, enhancing, generating]);
-
   const pollTask = (taskId: string) => {
     if (pollRef.current) clearInterval(pollRef.current);
     pollRef.current = setInterval(async () => {
@@ -509,23 +485,42 @@ export default function CreateImagePage() {
             )}
 
             <div>
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-[#edeef0]">提示词</p>
-                {enhancing && (
-                  <span className="inline-flex items-center gap-1 text-xs text-[var(--brand-active)]">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    AI 润色中…
-                  </span>
-                )}
-              </div>
+              <p className="mb-3 text-sm font-medium text-[#edeef0]">提示词</p>
               <div className="rounded-xl border border-[#272a2d] bg-[#0c0c0e]/40">
                 <textarea
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                      e.preventDefault();
+                    }
+                  }}
                   placeholder="描述你想要的商品图：品类、材质、光影、背景、构图…"
                   className="min-h-[160px] w-full resize-none bg-transparent px-4 py-3.5 text-sm leading-relaxed text-[#edeef0] placeholder:text-white/30 outline-none"
                 />
+                <div className="flex items-center px-3 pb-3">
+                  <button
+                    type="button"
+                    disabled={enhancing || generating || !prompt.trim()}
+                    onClick={handleEnhance}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition",
+                      "border border-[var(--brand-g1)]/35 bg-[var(--brand-g1)]/10 text-[var(--brand-active)]",
+                      "hover:bg-[var(--brand-g1)]/18 disabled:pointer-events-none disabled:opacity-40"
+                    )}
+                  >
+                    {enhancing ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Wand2 className="h-3.5 w-3.5" />
+                    )}
+                    {enhancing ? "润色中…" : "AI 润色"}
+                  </button>
+                </div>
               </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-[#b0b4ba]">
+                可先「AI 润色」优化提示词，再点底部「生成」出图；输入文字本身不会触发生成。
+              </p>
             </div>
           </>
         }

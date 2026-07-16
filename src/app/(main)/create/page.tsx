@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Upload, Play, Loader2, XCircle,
   Wand2, Dices, Sparkles, X, Check, ChevronDown, ChevronUp,
@@ -108,23 +108,6 @@ export default function CreatePage() {
 
   const hasScript = chineseScript !== null || englishScript !== null;
   const m = models.find((x) => x.id === selectedModel);
-  const enhanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // 自动增强：输入文字后 1.5s 防抖自动触发 AI 设计分镜
-  useEffect(() => {
-    if (!prompt.trim() || prompt.trim().length < 5) return;
-    if (enhancing || generating || syncing) return;
-    if (hasScript) return; // 已有脚本不再重复触发
-
-    if (enhanceTimerRef.current) clearTimeout(enhanceTimerRef.current);
-    enhanceTimerRef.current = setTimeout(() => {
-      handleEnhanceRef.current?.();
-    }, 1500);
-
-    return () => {
-      if (enhanceTimerRef.current) clearTimeout(enhanceTimerRef.current);
-    };
-  }, [prompt, enhancing, generating, syncing, hasScript]);
 
   const loadHistory = useCallback(async () => {
     try {
@@ -261,10 +244,6 @@ export default function CreatePage() {
       setEnhanceAbort(null);
     }
   };
-
-  // ref 用于防抖自动触发，必须在 handleEnhance 定义之后赋值
-  const handleEnhanceRef = useRef(handleEnhance);
-  handleEnhanceRef.current = handleEnhance;
 
   const resolveEnglishForSubmit = async (): Promise<string | null> => {
     if (!englishScript?.trim() && !chineseScript?.trim()) return prompt || null;
@@ -632,27 +611,19 @@ export default function CreatePage() {
             <div>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <p className="text-sm font-medium text-[#edeef0]">提示词</p>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const s = suggestions[Math.floor(Math.random() * suggestions.length)];
-                      setPrompt(s.prompt);
-                      setCharCount(s.prompt.length);
-                      clearScripts();
-                    }}
-                    className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] hover:text-[#edeef0]"
-                  >
-                    <Dices className="h-3.5 w-3.5" />
-                    随机
-                  </button>
-                  {enhancing && (
-                    <span className="inline-flex items-center gap-1 text-xs text-[var(--brand-active)]">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      AI 设计中…
-                    </span>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const s = suggestions[Math.floor(Math.random() * suggestions.length)];
+                    setPrompt(s.prompt);
+                    setCharCount(s.prompt.length);
+                    clearScripts();
+                  }}
+                  className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] hover:text-[#edeef0]"
+                >
+                  <Dices className="h-3.5 w-3.5" />
+                  随机灵感
+                </button>
               </div>
               <div className="rounded-xl border border-[#272a2d] bg-[#0c0c0e]/40">
                 <Textarea
@@ -663,13 +634,39 @@ export default function CreatePage() {
                     setCharCount(e.target.value.length);
                     if (hasScript) clearScripts();
                   }}
+                  onKeyDown={(e) => {
+                    // 阻止 IME 确认/回车误触底栏「生成」
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                      e.preventDefault();
+                    }
+                  }}
                   maxLength={2000}
                   className="min-h-[140px] resize-none border-0 bg-transparent px-4 py-3.5 text-sm leading-relaxed text-[#edeef0] placeholder:text-white/30 focus-visible:ring-0"
                 />
-                <div className="flex justify-end px-3 pb-2">
+                <div className="flex items-center justify-between gap-2 px-3 pb-3">
+                  <button
+                    type="button"
+                    onClick={handleEnhance}
+                    disabled={enhancing || generating || syncing || !prompt.trim()}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition",
+                      "border border-[var(--brand-g1)]/35 bg-[var(--brand-g1)]/10 text-[var(--brand-active)]",
+                      "hover:bg-[var(--brand-g1)]/18 disabled:pointer-events-none disabled:opacity-40"
+                    )}
+                  >
+                    {enhancing ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Wand2 className="h-3.5 w-3.5" />
+                    )}
+                    {enhancing ? "AI 导演设计中…" : "AI 设计分镜"}
+                  </button>
                   <span className="text-[11px] tabular-nums text-white/25">{charCount}/2000</span>
                 </div>
               </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-[#b0b4ba]">
+                建议先点「AI 设计分镜」出脚本再生成；直接点底部「生成」只会用轻量模板，不会自动调用大模型。
+              </p>
             </div>
 
             {hasScript && (

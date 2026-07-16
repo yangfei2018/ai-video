@@ -176,10 +176,14 @@ export function ImageToolbar({
 
       <button
         type="button"
-        onClick={onGenerate}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onGenerate();
+        }}
         disabled={disabled || loading}
         className={cn(
-          "btn-brand inline-flex h-10 w-[132px] shrink-0 items-center justify-center gap-1 rounded-full px-4 text-sm border-0",
+          "btn-brand inline-flex h-10 min-w-[132px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-sm border-0",
           "disabled:pointer-events-none"
         )}
       >
@@ -187,6 +191,7 @@ export function ImageToolbar({
           <span className="h-4 w-4 rounded-full border-2 border-[var(--brand-on-btn)]/30 border-t-[var(--brand-on-btn)] animate-spin" />
         ) : (
           <>
+            <span>生成</span>
             <Gem className="h-4 w-4" />
             <span className="tabular-nums">{typeof credits === "number" ? credits : 1}</span>
           </>

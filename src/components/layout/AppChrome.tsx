@@ -27,10 +27,19 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   }
 
   if (mode === "workspace") {
+    const fillHeight = pathname.startsWith("/create");
     return (
       <div className="flex h-screen overflow-hidden bg-[#0c0c0e]">
         <AppSidebar />
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">{children}</main>
+        <main
+          className={
+            fillHeight
+              ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+              : "min-h-0 min-w-0 flex-1 overflow-y-auto"
+          }
+        >
+          {children}
+        </main>
       </div>
     );
   }
