@@ -392,7 +392,18 @@ export default function CreateImagePage() {
 
   const copyPrompt = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(text);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
       toast.success("已复制提示词");
     } catch {
       toast.error("复制失败");
@@ -415,10 +426,10 @@ export default function CreateImagePage() {
 
             <CreateTypeTabs
               value={mode}
-              onChange={setMode}
+              onChange={(id) => setMode(id)}
               options={[
-                { id: "image2image", label: "图生图" },
                 { id: "text2image", label: "文生图" },
+                { id: "image2image", label: "图生图" },
               ]}
             />
 
@@ -615,25 +626,22 @@ export default function CreateImagePage() {
                     </header>
 
                     {promptText && (
-                      <div className="group/prompt relative px-2 py-2">
-                        <p className="truncate text-sm leading-6 text-[#b0b4ba] transition group-hover/prompt:opacity-0">
+                      <div className="flex items-start gap-2 px-2 py-2">
+                        <p className="min-w-0 flex-1 truncate text-sm leading-6 text-[#b0b4ba]" title={promptText}>
                           {promptText}
                         </p>
-                        <div className="pointer-events-none absolute inset-0 z-10 rounded-lg bg-[#18191b] p-2 opacity-0 transition group-hover/prompt:pointer-events-auto group-hover/prompt:opacity-100">
-                          <div className="flex items-start gap-2">
-                            <p className="max-h-40 flex-1 overflow-y-auto text-sm leading-6 text-[#b0b4ba] break-words">
-                              {promptText}
-                            </p>
-                            <button
-                              type="button"
-                              className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-[#b0b4ba] hover:bg-white/5 hover:text-[#edeef0]"
-                              onClick={() => copyPrompt(promptText)}
-                            >
-                              <Copy className="h-3.5 w-3.5" />
-                              复制
-                            </button>
-                          </div>
-                        </div>
+                        <button
+                          type="button"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-[#b0b4ba] hover:bg-white/5 hover:text-[#edeef0]"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            void copyPrompt(promptText);
+                          }}
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          复制
+                        </button>
                       </div>
                     )}
 

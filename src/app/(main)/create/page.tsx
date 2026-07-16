@@ -74,7 +74,7 @@ function videoUrl(h: HistoryItem) {
 }
 
 export default function CreatePage() {
-  const [mode, setMode] = useState("text2video");
+  const [mode, setMode] = useState<"text2video" | "image2video">("text2video");
   const [prompt, setPrompt] = useState("");
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [selectedModel, setSelectedModel] = useState("seedance-2.0");
@@ -541,18 +541,8 @@ export default function CreatePage() {
       <CreateShell
         active="video"
         title="视频创作"
-        subtitle="输入卖点 → AI 写分镜 → 一键成片"
         left={
           <>
-            <CreateTypeTabs
-              value={mode as "text2video" | "image2video"}
-              onChange={setMode}
-              options={[
-                { id: "text2video", label: "文生视频" },
-                { id: "image2video", label: "图生视频" },
-              ]}
-            />
-
             <ModelPicker
               value={selectedModel}
               models={models}
@@ -560,13 +550,22 @@ export default function CreatePage() {
               disabled={generating || enhancing}
             />
 
+            <CreateTypeTabs
+              value={mode}
+              onChange={(id) => setMode(id)}
+              options={[
+                { id: "text2video", label: "文生视频" },
+                { id: "image2video", label: "图生视频" },
+              ]}
+            />
+
             {template && (
-              <div className="flex items-center gap-2 rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-3 py-2 text-sm">
-                <Sparkles className="h-4 w-4 shrink-0 text-indigo-300" />
-                <span className="text-white/80">
-                  模板：<span className="font-medium text-white">{template.title}</span>
+              <div className="flex items-center gap-2 rounded-xl border border-[#272a2d] bg-[#212225] px-3 py-2 text-sm">
+                <Sparkles className="h-4 w-4 shrink-0 text-[#c5f42e]" />
+                <span className="text-[#edeef0]/80">
+                  模板：<span className="font-medium text-[#edeef0]">{template.title}</span>
                 </span>
-                <button type="button" onClick={() => setTemplate(null)} className="ml-auto text-white/40 hover:text-white">
+                <button type="button" onClick={() => setTemplate(null)} className="ml-auto text-[#b0b4ba] hover:text-white">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -574,15 +573,16 @@ export default function CreatePage() {
 
             {mode === "image2video" && (
               <div>
+                <p className="mb-3 text-sm font-medium text-[#edeef0]">上传图片</p>
                 {images.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
                     {images.map((img, i) => (
                       <div key={img.preview} className="relative">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={img.preview} alt="" className={cn("h-20 w-20 rounded-xl object-cover ring-1 ring-white/10", img.uploading && "opacity-50")} />
+                        <img src={img.preview} alt="" className={cn("h-[120px] w-[120px] rounded-xl object-cover ring-1 ring-white/10", img.uploading && "opacity-50")} />
                         {img.uploading && (
                           <div className="absolute inset-0 flex items-center justify-center">
-                            <Loader2 className="h-5 w-5 animate-spin text-indigo-300" />
+                            <Loader2 className="h-5 w-5 animate-spin text-[#c5f42e]" />
                           </div>
                         )}
                         <button
@@ -594,77 +594,78 @@ export default function CreatePage() {
                         </button>
                       </div>
                     ))}
-                    <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-xl border border-dashed border-white/12 text-white/35 hover:border-white/25 hover:text-white/60">
-                      <Upload className="h-5 w-5" />
+                    <label className="flex h-[120px] w-[120px] cursor-pointer items-center justify-center rounded-xl border border-dashed border-white/15 text-[#b0b4ba] hover:border-white/30 hover:text-[#edeef0]">
+                      <Upload className="h-6 w-6" />
                       <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
                     </label>
                   </div>
                 ) : (
-                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/12 bg-white/[0.02] px-3 py-4 text-sm text-white/40 hover:border-white/25 hover:text-white/65">
-                    <Upload className="h-4 w-4" />
-                    上传商品图（白底、主体居中效果最佳）
+                  <label className="flex h-[120px] w-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 text-[#b0b4ba] transition hover:border-white/30 hover:text-[#edeef0]">
+                    <Upload className="h-6 w-6" />
                     <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
                   </label>
                 )}
               </div>
             )}
 
-            <div className="relative flex min-h-[180px] flex-1 flex-col rounded-2xl border border-white/[0.07] bg-[#18181b]">
-              <Textarea
-                placeholder="描述商品和卖点，例如：夏季碎花连衣裙，轻薄透气，收腰显瘦…"
-                value={prompt}
-                onChange={(e) => {
-                  setPrompt(e.target.value);
-                  setCharCount(e.target.value.length);
-                  if (hasScript) clearScripts();
-                }}
-                maxLength={2000}
-                className="min-h-[120px] flex-1 resize-none border-0 bg-transparent px-4 pb-14 pt-3.5 text-sm leading-relaxed text-white/90 placeholder:text-white/30 focus-visible:ring-0"
-              />
-              <div className="absolute bottom-2.5 left-3 right-3 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleEnhance}
-                  disabled={enhancing || generating || syncing}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition",
-                    prompt.trim()
-                      ? "bg-indigo-500/20 text-indigo-200 hover:bg-indigo-500/30"
-                      : "text-white/30"
-                  )}
-                >
-                  {enhancing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
-                  {enhancing ? "设计中…" : "AI 设计分镜"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const s = suggestions[Math.floor(Math.random() * suggestions.length)];
-                    setPrompt(s.prompt);
-                    setCharCount(s.prompt.length);
-                    clearScripts();
+            <div>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <p className="text-sm font-medium text-[#edeef0]">提示词</p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const s = suggestions[Math.floor(Math.random() * suggestions.length)];
+                      setPrompt(s.prompt);
+                      setCharCount(s.prompt.length);
+                      clearScripts();
+                    }}
+                    className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] hover:text-[#edeef0]"
+                  >
+                    <Dices className="h-3.5 w-3.5" />
+                    随机
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleEnhance}
+                    disabled={enhancing || generating || syncing || !prompt.trim()}
+                    className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] transition hover:text-[#c5f42e] disabled:opacity-40"
+                  >
+                    {enhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
+                    {enhancing ? "设计中…" : "AI设计分镜"}
+                  </button>
+                </div>
+              </div>
+              <div className="rounded-xl border border-[#272a2d] bg-[#0c0c0e]/40">
+                <Textarea
+                  placeholder="描述商品和卖点，例如：夏季碎花连衣裙，轻薄透气，收腰显瘦…"
+                  value={prompt}
+                  onChange={(e) => {
+                    setPrompt(e.target.value);
+                    setCharCount(e.target.value.length);
+                    if (hasScript) clearScripts();
                   }}
-                  className="ml-auto inline-flex items-center gap-1 text-xs text-white/35 hover:text-white/70"
-                >
-                  <Dices className="h-3 w-3" />
-                  随机
-                </button>
-                <span className="text-[11px] tabular-nums text-white/25">{charCount}/2000</span>
+                  maxLength={2000}
+                  className="min-h-[140px] resize-none border-0 bg-transparent px-4 py-3.5 text-sm leading-relaxed text-[#edeef0] placeholder:text-white/30 focus-visible:ring-0"
+                />
+                <div className="flex justify-end px-3 pb-2">
+                  <span className="text-[11px] tabular-nums text-white/25">{charCount}/2000</span>
+                </div>
               </div>
             </div>
 
             {hasScript && (
-              <div className="overflow-hidden rounded-xl border border-indigo-400/25 bg-[#18181b]">
-                <div className="flex items-center gap-2 border-b border-white/[0.06] bg-indigo-500/10 px-3 py-2">
-                  <Sparkles className="h-3.5 w-3.5 text-indigo-300" />
-                  <span className="text-xs font-medium text-white/80">分镜脚本</span>
-                  <Badge className="border-0 bg-indigo-500/20 px-1.5 py-0 text-[10px] text-indigo-200">
+              <div className="overflow-hidden rounded-xl border border-[#272a2d] bg-[#141516]">
+                <div className="flex items-center gap-2 border-b border-white/[0.06] bg-white/[0.03] px-3 py-2">
+                  <Sparkles className="h-3.5 w-3.5 text-[#c5f42e]" />
+                  <span className="text-xs font-medium text-[#edeef0]/80">分镜脚本</span>
+                  <Badge className="border-0 bg-[rgba(221,234,248,0.08)] px-1.5 py-0 text-[10px] text-[#b0b4ba]">
                     {enhanceSource === "llm" ? "AI 导演" : "模板引擎"}
                   </Badge>
                   {zhDirty && (
                     <Badge className="border-0 bg-amber-500/20 px-1.5 py-0 text-[10px] text-amber-300">已修改</Badge>
                   )}
-                  <button type="button" onClick={clearScripts} className="ml-auto text-white/40 hover:text-white">
+                  <button type="button" onClick={clearScripts} className="ml-auto text-[#b0b4ba] hover:text-white">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -676,12 +677,12 @@ export default function CreatePage() {
                       setZhDirty(true);
                     }}
                     rows={6}
-                    className="min-h-[100px] resize-y border-0 bg-transparent p-0 text-sm leading-relaxed text-white/85 focus-visible:ring-0"
+                    className="min-h-[100px] resize-y border-0 bg-transparent p-0 text-sm leading-relaxed text-[#edeef0]/85 focus-visible:ring-0"
                   />
                   <button
                     type="button"
                     onClick={() => setShowEnglish((v) => !v)}
-                    className="mt-2 flex items-center gap-1 text-[11px] text-white/40 hover:text-white/70"
+                    className="mt-2 flex items-center gap-1 text-[11px] text-[#b0b4ba] hover:text-[#edeef0]"
                   >
                     {showEnglish ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                     {showEnglish ? "收起英文稿" : "查看英文稿"}
@@ -694,29 +695,12 @@ export default function CreatePage() {
                 </div>
               </div>
             )}
-
-            <div className="flex flex-wrap gap-1.5">
-              {suggestions.map((s, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => {
-                    setPrompt(s.prompt);
-                    setCharCount(s.prompt.length);
-                    clearScripts();
-                  }}
-                  className="rounded-full px-2.5 py-1 text-[11px] text-white/40 ring-1 ring-white/[0.08] transition hover:bg-white/[0.05] hover:text-white/70"
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
           </>
         }
         footer={
           <div className="space-y-2">
             {hasScript && !enhancing && (
-              <p className="text-center text-[11px] text-indigo-300/80">
+              <p className="text-center text-[11px] text-[#b0b4ba]">
                 {zhDirty ? "将先同步中文改动为英文，再提交" : "将使用 AI 分镜英文稿生成"}
               </p>
             )}
@@ -745,7 +729,7 @@ export default function CreatePage() {
         rightHeader={
           <>
             <div className="flex items-center gap-3">
-              <span className="text-sm text-white/50">
+              <span className="text-sm text-[#b0b4ba]">
                 生成历史
                 {history.length > 0 && <span className="ml-1.5 text-white/30">· {history.length}</span>}
               </span>
@@ -753,10 +737,10 @@ export default function CreatePage() {
                 <button
                   type="button"
                   onClick={toggleSelectAll}
-                  className="inline-flex items-center gap-1 text-xs text-white/40 hover:text-white/70"
+                  className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] hover:text-[#edeef0]"
                 >
                   {allSelected ? (
-                    <CheckSquare className="h-3.5 w-3.5 text-indigo-400" />
+                    <CheckSquare className="h-3.5 w-3.5 text-[#c5f42e]" />
                   ) : (
                     <Square className="h-3.5 w-3.5" />
                   )}
@@ -766,7 +750,7 @@ export default function CreatePage() {
             </div>
             {someSelected && (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-indigo-300">已选 {selectedIds.size}</span>
+                <span className="text-xs text-[#c5f42e]">已选 {selectedIds.size}</span>
                 <Button
                   size="sm"
                   variant="outline"
@@ -791,117 +775,116 @@ export default function CreatePage() {
           </>
         }
         right={
-          <div className="p-5">
+          <div className="flex flex-col gap-8 pb-8">
             {history.length === 0 ? (
-              <div className="flex h-full min-h-[360px] flex-col items-center justify-center text-center">
-                <div className="mb-4 grid grid-cols-2 gap-1.5 opacity-60">
-                  {[0, 1, 2, 3].map((i) => (
-                    <span
-                      key={i}
-                      className="h-2 w-2 rounded-full bg-indigo-400"
-                      style={{ opacity: 0.35 + i * 0.15 }}
-                    />
-                  ))}
-                </div>
-                <p className="text-sm text-white/35">在左侧生成后，视频会显示在这里</p>
+              <div className="flex min-h-[360px] flex-col items-center justify-center text-center">
+                <Video className="mb-3 h-10 w-10 text-white/15" />
+                <p className="text-sm text-white/35">在左侧填写提示词并生成，结果将显示在这里</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-                {history.map((h) => {
-                  const url = videoUrl(h);
-                  const pending = h.status === "pending" || h.status === "processing";
-                  const checked = selectedIds.has(h.id);
-                  return (
-                    <div
-                      key={h.id}
-                      className={cn(
-                        "group relative aspect-[9/16] max-h-[280px] overflow-hidden rounded-xl bg-[#161618] ring-1 transition",
-                        checked ? "ring-indigo-400/60" : "ring-white/[0.06] hover:ring-indigo-400/35"
-                      )}
-                    >
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleSelect(h.id);
-                        }}
-                        className="absolute left-2 top-2 z-10 rounded bg-black/55 p-0.5 opacity-70 transition group-hover:opacity-100"
-                      >
-                        {checked ? (
-                          <CheckSquare className="h-4 w-4 text-indigo-400" />
-                        ) : (
-                          <Square className="h-4 w-4 text-white/70" />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        className="absolute inset-0"
-                        onClick={() => (url || pending) && setPreview(h)}
-                      >
-                        {url ? (
-                          <video
-                            src={url}
-                            muted
-                            playsInline
-                            preload="metadata"
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center text-white/25">
-                            {pending ? (
-                              <Loader2 className="h-6 w-6 animate-spin text-indigo-400/80" />
-                            ) : (
-                              <Video className="h-6 w-6" />
-                            )}
-                          </div>
-                        )}
-                        {url && (
-                          <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition group-hover:opacity-100">
-                            <Play className="h-8 w-8 fill-white/80 text-white/80" />
-                          </span>
-                        )}
-                      </button>
-
-                      {pending && (
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-1.5 text-center text-[10px] text-white/70">
-                          {(taskStatus?.taskId === h.id ? taskStatus?.progress : h.progress) || 0}%
-                        </div>
-                      )}
-                      {h.status === "failed" && (
-                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/55 text-xs text-red-300">
-                          失败
-                        </div>
-                      )}
-
-                      <div className="absolute bottom-2 right-2 z-10 flex gap-1 opacity-0 transition group-hover:opacity-100">
-                        {url && (
-                          <button
-                            type="button"
-                            className="rounded-md bg-black/70 p-1.5 text-white/80 ring-1 ring-white/10 hover:text-white"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              downloadVideo(url, h.id);
-                            }}
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                          </button>
-                        )}
+              history.map((h) => {
+                const url = videoUrl(h);
+                const pending = h.status === "pending" || h.status === "processing";
+                const checked = selectedIds.has(h.id);
+                const created = new Date(h.createdAt);
+                const dateLabel = Number.isNaN(created.getTime())
+                  ? ""
+                  : `${String(created.getMonth() + 1).padStart(2, "0")}-${String(created.getDate()).padStart(2, "0")} ${String(created.getHours()).padStart(2, "0")}:${String(created.getMinutes()).padStart(2, "0")}`;
+                return (
+                  <article key={h.id} className="flex w-full flex-col gap-2">
+                    <header className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          className="rounded-md bg-black/70 p-1.5 text-white/80 ring-1 ring-white/10 hover:text-red-300"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeleteOne(h);
-                          }}
+                          onClick={() => toggleSelect(h.id)}
+                          className="shrink-0 text-[#b0b4ba] hover:text-[#edeef0]"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          {checked ? (
+                            <CheckSquare className="h-4 w-4 text-[#c5f42e]" />
+                          ) : (
+                            <Square className="h-4 w-4" />
+                          )}
                         </button>
+                        <Video className="h-4 w-4 shrink-0 text-[#edeef0]" />
+                        <span className="shrink-0 text-sm font-semibold text-[#edeef0]">视频创作</span>
+                        <span className="inline-flex rounded-lg bg-[rgba(221,234,248,0.08)] px-2 py-1 text-xs text-[#b0b4ba]">
+                          {h.type === "image2video" ? "图生视频" : "文生视频"}
+                        </span>
+                      </div>
+                      <span className="shrink-0 text-xs text-[#b0b4ba]">{dateLabel}</span>
+                    </header>
+
+                    <div className="flex flex-wrap gap-4">
+                      <div className="group relative aspect-[9/16] w-[240px] max-w-full overflow-hidden rounded-xl bg-[#141516]">
+                        <button
+                          type="button"
+                          className="absolute inset-0"
+                          onClick={() => (url || pending) && setPreview(h)}
+                        >
+                          {url ? (
+                            <video
+                              src={url}
+                              muted
+                              playsInline
+                              preload="metadata"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center text-white/25">
+                              {pending ? (
+                                <Loader2 className="h-7 w-7 animate-spin text-[#c5f42e]/80" />
+                              ) : (
+                                <Video className="h-7 w-7" />
+                              )}
+                            </div>
+                          )}
+                          {url && (
+                            <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition group-hover:opacity-100">
+                              <Play className="h-8 w-8 fill-white/80 text-white/80" />
+                            </span>
+                          )}
+                        </button>
+
+                        {pending && (
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-2 text-center text-[10px] text-white/70">
+                            {(taskStatus?.taskId === h.id ? taskStatus?.progress : h.progress) || 0}%
+                          </div>
+                        )}
+                        {h.status === "failed" && (
+                          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/55 text-xs text-red-300">
+                            失败
+                          </div>
+                        )}
+
+                        <div className="absolute right-3 top-3 z-10 flex gap-0.5 rounded bg-black/60 p-0.5 opacity-0 transition group-hover:opacity-100">
+                          {url && (
+                            <button
+                              type="button"
+                              className="rounded-lg p-1 text-[#edeef0] hover:bg-white/10"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                downloadVideo(url, h.id);
+                              }}
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="rounded-lg p-1 text-[#edeef0] hover:bg-white/10 hover:text-red-300"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteOne(h);
+                            }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  </article>
+                );
+              })
             )}
           </div>
         }
