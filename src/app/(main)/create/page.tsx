@@ -749,7 +749,11 @@ export default function CreatePage() {
           </>
         }
         right={
-          <div className="flex flex-col gap-8 pb-8">
+          <div className="relative flex flex-col gap-8 pb-8">
+            {/* 生成中蒙层 */}
+            {generating && taskStatus && (
+              <GenerationMask kind="video" progress={taskStatus?.progress || 0} className="z-20" />
+            )}
             {history.length === 0 ? (
               <div className="flex min-h-[360px] flex-col items-center justify-center text-center">
                 <Video className="mb-3 h-10 w-10 text-white/15" />
