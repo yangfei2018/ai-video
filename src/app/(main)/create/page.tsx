@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Upload, Play, Loader2, XCircle,
   Wand2, Dices, Sparkles, X, Check,
-  Download, Trash2, CheckSquare, Square, Video,
+  Download, Trash2, CheckSquare, Square, Video, Copy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -65,15 +65,29 @@ interface HistoryItem {
   id: string;
   status: string;
   type: string;
+  model?: string | null;
   outputVideoUrl?: string | null;
   thumbnailUrl?: string | null;
   progress?: number;
   createdAt: string;
   errorMessage?: string | null;
+  inputConfig?: {
+    prompt?: string;
+    aspectRatio?: string;
+    duration?: number;
+    resolution?: string;
+    model?: string;
+  } | null;
 }
 
 function videoUrl(h: HistoryItem) {
   return h.outputVideoUrl || null;
+}
+
+function modelLabel(id?: string | null) {
+  if (!id) return "Seedance";
+  const m = models.find((x) => x.id === id);
+  return m?.name || id;
 }
 
 export default function CreatePage() {
@@ -309,11 +323,21 @@ export default function CreatePage() {
           id: taskId,
           status: "pending",
           type: mode,
+          model: selectedModel,
           createdAt: new Date().toISOString(),
           progress: 0,
+          // 展示用户当前输入框文案（中文），不是投稿英文
+          inputConfig: {
+            prompt: prompt.trim(),
+            aspectRatio,
+            duration: parseInt(duration),
+            resolution,
+            model: selectedModel,
+          },
         },
         ...prev,
       ]);
+      setTaskStatus({ taskId, status: "pending", progress: 0 });
       pollTaskStatus(taskId);
     } catch {
       toast.error("网络错误");
@@ -387,7 +411,19 @@ export default function CreatePage() {
     a.href = url;
     a.download = `video-${id}.mp4`;
     a.target = "_blank";
+    a.rel = "noopener";
+    document.body.appendChild(a);
     a.click();
+    a.remove();
+  };
+
+  const copyPrompt = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("已复制提示词");
+    } catch {
+      toast.error("复制失败");
+    }
   };
 
   const handleDeleteOne = async () => {
@@ -749,11 +785,7 @@ export default function CreatePage() {
           </>
         }
         right={
-          <div className="relative flex flex-col gap-8 pb-8">
-            {/* 生成中蒙层 */}
-            {generating && taskStatus && (
-              <GenerationMask kind="video" progress={taskStatus?.progress || 0} className="z-20" />
-            )}
+          <div className="flex flex-col gap-8 pb-8">
             {history.length === 0 ? (
               <div className="flex min-h-[360px] flex-col items-center justify-center text-center">
                 <Video className="mb-3 h-10 w-10 text-white/15" />
@@ -764,12 +796,17 @@ export default function CreatePage() {
                 const url = videoUrl(h);
                 const pending = h.status === "pending" || h.status === "processing";
                 const checked = selectedIds.has(h.id);
+                const cfg = h.inputConfig || {};
+                const promptText = typeof cfg.prompt === "string" ? cfg.prompt : "";
+                const mid = cfg.model || h.model;
                 const created = new Date(h.createdAt);
                 const dateLabel = Number.isNaN(created.getTime())
                   ? ""
                   : `${String(created.getMonth() + 1).padStart(2, "0")}-${String(created.getDate()).padStart(2, "0")} ${String(created.getHours()).padStart(2, "0")}:${String(created.getMinutes()).padStart(2, "0")}`;
+                const cardProgress =
+                  (taskStatus?.taskId === h.id ? taskStatus?.progress : h.progress) || 0;
                 return (
-                  <article key={h.id} className="flex w-full flex-col gap-2">
+                  <article key={h.id} className="flex w-full flex-col gap-1">
                     <header className="flex items-center justify-between gap-3">
                       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                         <button
@@ -786,11 +823,45 @@ export default function CreatePage() {
                         <Video className="h-4 w-4 shrink-0 text-[#edeef0]" />
                         <span className="shrink-0 text-sm font-semibold text-[#edeef0]">视频创作</span>
                         <span className="inline-flex rounded-lg bg-[rgba(221,234,248,0.08)] px-2 py-1 text-xs text-[#b0b4ba]">
-                          {h.type === "image2video" ? "图生视频" : "文生视频"}
+                          {modelLabel(mid)} · {h.type === "image2video" ? "图生视频" : "文生视频"}
                         </span>
+                        {(cfg.duration || cfg.resolution || cfg.aspectRatio) && (
+                          <span className="inline-flex rounded-lg bg-[rgba(221,234,248,0.08)] px-2 py-1 text-xs text-[#b0b4ba]">
+                            {[
+                              cfg.duration ? `${cfg.duration}s` : null,
+                              cfg.resolution,
+                              cfg.aspectRatio,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        )}
                       </div>
                       <span className="shrink-0 text-xs text-[#b0b4ba]">{dateLabel}</span>
                     </header>
+
+                    {promptText && (
+                      <div className="flex items-start gap-2 px-2 py-2">
+                        <p
+                          className="min-w-0 flex-1 truncate text-sm leading-6 text-[#b0b4ba]"
+                          title={promptText}
+                        >
+                          {promptText}
+                        </p>
+                        <button
+                          type="button"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-[#b0b4ba] hover:bg-white/5 hover:text-[#edeef0]"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            void copyPrompt(promptText);
+                          }}
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          复制
+                        </button>
+                      </div>
+                    )}
 
                     <div className="flex flex-wrap gap-4">
                       <div className="group relative aspect-[9/16] w-[240px] max-w-full overflow-hidden rounded-xl bg-[#141516]">
@@ -820,14 +891,14 @@ export default function CreatePage() {
                         </button>
 
                         {pending && (
-                          <GenerationMask
-                            kind="video"
-                            progress={(taskStatus?.taskId === h.id ? taskStatus?.progress : h.progress) || 0}
-                          >
+                          <GenerationMask kind="video" progress={cardProgress}>
                             <button
                               type="button"
-                              className="pointer-events-auto absolute bottom-3 left-1/2 -translate-x-1/2 rounded-lg bg-red-500/20 px-3 py-1 text-xs text-red-300 ring-1 ring-red-500/30 hover:bg-red-500/30"
-                              onClick={(e) => { e.stopPropagation(); setDeleteOne(h); }}
+                              className="pointer-events-auto absolute bottom-3 left-1/2 z-30 -translate-x-1/2 rounded-lg bg-red-500/20 px-3 py-1 text-xs text-red-300 ring-1 ring-red-500/30 hover:bg-red-500/30"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteOne(h);
+                              }}
                             >
                               停止生成
                             </button>
