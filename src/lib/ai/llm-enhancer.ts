@@ -62,7 +62,7 @@ export async function enhancePromptSmart(
           { role: "system", content: buildPolishPrompt(options) },
           { role: "user", content: trimmed },
         ],
-        { temperature: 0.7, maxTokens: 1800, timeoutMs: 120000, retries: 0 }
+        { temperature: 0.7, maxTokens: 1800, timeoutMs: 180000, retries: 0 }
       );
       const zh = sanitizeLLMOutput(text);
       if (zh.length >= 20 && zh.length <= 4000) {
