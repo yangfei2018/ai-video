@@ -39,13 +39,13 @@ const suggestions = [
   { label: "轻奢项链", prompt: "S925纯银锁骨链，锆石镶嵌，精致小众设计，日常通勤百搭", icon: "💎" },
 ];
 
-/** 中文润色进度（单稿，通常快于原先中英双稿） */
-const ENHANCE_ETA_MS = 90_000;
+/** 轻量润色进度（目标几十秒，对齐沃创） */
+const ENHANCE_ETA_MS = 45_000;
 const ENHANCE_STEPS = [
-  { label: "理解商品描述", atMs: 0 },
-  { label: "提炼卖点", atMs: 12_000 },
-  { label: "设计中文分镜", atMs: 30_000 },
-  { label: "写回输入框", atMs: 60_000 },
+  { label: "读取原文结构", atMs: 0 },
+  { label: "通顺语句", atMs: 8_000 },
+  { label: "保留口播与约束", atMs: 18_000 },
+  { label: "写回输入框", atMs: 32_000 },
 ];
 const PROMPT_MAX = 4000;
 
@@ -473,7 +473,7 @@ export default function CreatePage() {
                   正在 AI 润色
                 </h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  预计约 30–90 秒 · 已用时 {elapsedLabel}
+                  预计约 20–45 秒 · 已用时 {elapsedLabel}
                 </p>
               </div>
               <button
