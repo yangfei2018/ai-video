@@ -134,8 +134,8 @@ export async function enhancePromptSmart(
           { role: "system", content: buildSystemPrompt(options, duration, aspectRatio) },
           { role: "user", content: buildUserMessage(trimmed, options) },
         ],
-        // 线上高峰常见 2–5 分钟；单次超时放到 180s，失败再重试 1 次
-        { temperature: 0.7, maxTokens: 2400, timeoutMs: 180000, retries: 1 }
+        // 线上高峰常见 2–5 分钟；单次 300s，失败直接降级规则引擎不重试
+        { temperature: 0.7, maxTokens: 2400, timeoutMs: 300000, retries: 0 }
       );
       const { en, zh } = parseBilingualOutput(text);
       if (en.length >= 50 && en.length <= 4000) {
