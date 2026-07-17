@@ -96,7 +96,6 @@ export default function CreatePage() {
   /** 润色前原文，用于撤销 */
   const [promptBeforePolish, setPromptBeforePolish] = useState<string | null>(null);
   const [enhanceSource, setEnhanceSource] = useState<string | null>(null);
-  const [syncing, setSyncing] = useState(false);
   const [enhanceAbort, setEnhanceAbort] = useState<AbortController | null>(null);
   const [template, setTemplate] = useState<TemplateInfo | null>(null);
 
@@ -259,7 +258,7 @@ export default function CreatePage() {
     }
   };
 
-  /** 已润色：把当前中文框译成英文；未润色：直接用原文（服务端规则包装） */
+  /** 已润色：中文直投 Seedance（豆包模型原生支持中文）；未润色：原文走规则包装 */
   const resolveEnglishForSubmit = async (): Promise<{ prompt: string; skipEnhance: boolean } | null> => {
     if (!polished) {
       return { prompt: prompt.trim(), skipEnhance: false };
@@ -268,30 +267,8 @@ export default function CreatePage() {
       toast.error("请输入视频描述");
       return null;
     }
-    setSyncing(true);
-    try {
-      const res = await fetch("/api/ai/enhance-prompt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "sync",
-          chineseScript: prompt,
-          aspectRatio,
-          duration: parseInt(duration),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.english) {
-        toast.error(data.error || "中文稿翻译英文失败");
-        return null;
-      }
-      return { prompt: data.english as string, skipEnhance: true };
-    } catch {
-      toast.error("翻译英文失败");
-      return null;
-    } finally {
-      setSyncing(false);
-    }
+    // 中文直投，不再同步翻译英文
+    return { prompt: prompt.trim(), skipEnhance: true };
   };
 
   const handleGenerate = async () => {
@@ -558,17 +535,6 @@ export default function CreatePage() {
         </div>
       )}
 
-      {/* 生成前中文→英文 */}
-      {syncing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm px-4">
-          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-card shadow-2xl p-6 text-center">
-            <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-[var(--brand-active)]" />
-            <p className="text-sm font-medium text-foreground">正在翻译为英文投稿稿…</p>
-            <p className="mt-1 text-xs text-muted-foreground">通常十几秒内完成</p>
-          </div>
-        </div>
-      )}
-
       <CreateShell
         active="video"
         title="视频创作"
@@ -578,7 +544,7 @@ export default function CreatePage() {
               value={selectedModel}
               models={models}
               onChange={setSelectedModel}
-              disabled={generating || enhancing || syncing}
+              disabled={generating || enhancing }
             />
 
             <CreateTypeTabs
@@ -706,7 +672,7 @@ export default function CreatePage() {
                   <button
                     type="button"
                     onClick={handleEnhance}
-                    disabled={enhancing || generating || syncing || !prompt.trim()}
+                    disabled={enhancing || generating  || !prompt.trim()}
                     className={cn(
                       "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition",
                       "border border-[var(--brand-g1)]/35 bg-[var(--brand-g1)]/10 text-[var(--brand-active)]",
@@ -733,7 +699,7 @@ export default function CreatePage() {
         }
         footer={
           <div className="space-y-2">
-            {polished && !enhancing && !syncing && (
+            {polished && !enhancing  && (
               <p className="text-center text-[11px] text-[#b0b4ba]">
                 将先把当前中文稿译成英文，再提交生成
               </p>
@@ -743,15 +709,13 @@ export default function CreatePage() {
               resolution={resolution}
               aspectRatio={aspectRatio}
               credits={m?.credits}
-              disabled={generating || enhancing || syncing}
+              disabled={generating || enhancing}
               loadingLabel={
-                syncing
-                  ? "翻译英文稿…"
-                  : generating
-                    ? `生成中 ${taskStatus?.progress || 0}%`
-                    : enhancing
-                      ? "润色中…"
-                      : null
+                generating
+                  ? `生成中 ${taskStatus?.progress || 0}%`
+                  : enhancing
+                    ? "润色中…"
+                    : null
               }
               onDurationChange={setDuration}
               onResolutionChange={setResolution}
