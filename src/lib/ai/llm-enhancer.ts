@@ -1,10 +1,11 @@
 /**
- * LLM 电商导演提示词增强
+ * LLM 电商提示词润色
  *
- * 用豆包大模型把中文商品描述改写为英文分镜 Prompt（真正的卖点提炼 + 镜头设计 + 翻译）。
- * LLM 未配置或调用失败时，自动降级为规则模板引擎（prompt-enhancer.ts）。
+ * 流程（对齐常见电商工具）：
+ * 1) 润色：中文商品描述 → 中文分镜/导演稿，覆盖输入框
+ * 2) 生成：再把当前中文稿翻译为英文 Seedance Prompt 后提交
  *
- * 前端展示中文可编辑稿，实际提交 Seedance 始终用英文稿。
+ * LLM 未配置或失败时，降级为规则模板中文稿。
  */
 import { chatComplete, isLLMConfigured } from "./llm";
 import { enhancePrompt, detectCategory, detectHook, type EnhancePromptOptions } from "@/lib/prompt-enhancer";
@@ -15,53 +16,52 @@ export interface SmartEnhanceOptions extends EnhancePromptOptions {
 }
 
 export interface SmartEnhanceResult {
-  /** 英文 Prompt（提交 Seedance） */
-  prompt: string;
-  /** 中文稿（仅展示/编辑），有则优先给用户看 */
-  promptZh?: string;
-  /** llm = 豆包增强；rules = 规则引擎降级；raw = 未增强 */
+  /** 中文润色稿（覆盖用户输入框） */
+  promptZh: string;
+  /** llm = 豆包；rules = 规则引擎降级；raw = 未增强 */
   source: "llm" | "rules" | "raw";
-  /** 降级为 rules 时的原因，便于排查 */
+  /** 降级为 rules 时的原因 */
   fallbackReason?: string;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  fashion: "fashion & apparel",
-  beauty: "beauty & skincare",
-  electronics: "consumer electronics",
-  food: "food & beverage",
-  jewelry: "jewelry & accessories",
-  default: "general e-commerce product",
+const CATEGORY_LABELS_ZH: Record<string, string> = {
+  fashion: "服饰鞋包",
+  beauty: "美妆护肤",
+  electronics: "数码家电",
+  food: "食品饮料",
+  jewelry: "珠宝配饰",
+  default: "通用电商商品",
 };
 
-function segmentGuide(duration: number): string {
+function segmentGuideZh(duration: number): string {
   if (duration <= 6) {
-    return `The video is only ${duration} seconds. Use exactly 2 shots: [OPENING HOOK - 2 seconds] then [PRODUCT SHOWCASE - remaining seconds]. Do NOT cram more scenes in.`;
+    return `视频约 ${duration} 秒，只写 2 个镜头：【黄金钩子约2秒】【产品展示剩余秒数】。不要硬塞更多场次。`;
   }
   if (duration <= 11) {
-    return `The video is ${duration} seconds. Use exactly 3 shots: [OPENING HOOK - 2 seconds], [PRODUCT SHOWCASE - ${duration - 4} seconds], [FINALE - 2 seconds].`;
+    return `视频约 ${duration} 秒，写 3 个镜头：【黄金钩子约2秒】【产品展示约${duration - 4}秒】【收束约2秒】。`;
   }
-  return `The video is ${duration} seconds. Use the full 5-shot structure: [OPENING HOOK - 2 seconds], [PRODUCT SHOWCASE - 3-5 seconds], [DETAIL PROGRESSION - 3-5 seconds], [LIFESTYLE CONTEXT - 2-3 seconds], [FINALE - 2 seconds].`;
+  return `视频约 ${duration} 秒，写完整 5 个镜头：【黄金钩子约2秒】【产品展示3-5秒】【细节推进3-5秒】【生活场景2-3秒】【收束约2秒】。`;
 }
 
-function buildSystemPrompt(opts: SmartEnhanceOptions, duration: number, aspectRatio: string): string {
+function buildPolishSystemPrompt(opts: SmartEnhanceOptions, duration: number, aspectRatio: string): string {
   return [
-    "You are a senior TikTok e-commerce ad director. Convert the user's product description into a production-ready video storyboard.",
+    "你是资深 TikTok/抖音电商短视频导演。把商家的商品描述润色成可直接拍摄的中文分镜稿。",
     "",
-    "Rules:",
-    `1. ${segmentGuide(duration)}`,
-    "2. Extract real selling points; design each shot to prove them visually. Do not invent features.",
-    "3. Concrete camera moves, lighting, color grade for the category.",
-    "4. Same product in every shot.",
+    "要求：",
+    `1. ${segmentGuideZh(duration)}`,
+    "2. 只提炼真实卖点，不要编造功能。",
+    "3. 每个镜头写清：画面、运镜、要证明的卖点。",
+    "4. 全片商品外观一致。",
     opts.hasImage
-      ? "5. Animate from the provided product photo as first frame; do not change product appearance."
-      : "5. Strong hook in the first 2 seconds.",
-    `6. Include [LIGHTING], [COLOR GRADE], [MUSIC], and Technical line with ${aspectRatio}.`,
-    "7. Output EXACTLY this format (no markdown fences):",
-    "[EN]",
-    "<full English Seedance prompt>",
-    "[ZH]",
-    "<Chinese storyboard for merchant editing: keep shot labels, describe camera/lighting in Chinese, keep product names accurate>",
+      ? "5. 以用户上传的产品图为首帧来设计运镜，不要改变商品外观。"
+      : "5. 前 2 秒必须有强钩子。",
+    `6. 文末用中文写清：灯光、色调、配乐建议、画幅 ${aspectRatio}。`,
+    "7. 只输出中文，不要英文，不要 markdown 代码块，不要前言后语。",
+    "8. 格式示例：",
+    "第0-2秒（黄金钩子）",
+    "画面：…",
+    "运镜：…",
+    "卖点：…",
   ].join("\n");
 }
 
@@ -69,14 +69,12 @@ function buildUserMessage(input: string, opts: SmartEnhanceOptions): string {
   const category = opts.category || detectCategory(input);
   const hook = opts.hook || detectHook(input);
   const parts = [
-    `Product description: ${input}`,
-    `Product category: ${CATEGORY_LABELS[category] || CATEGORY_LABELS.default}`,
-    `Preferred hook style: ${hook}`,
+    `商品描述：${input}`,
+    `品类：${CATEGORY_LABELS_ZH[category] || CATEGORY_LABELS_ZH.default}`,
+    `偏好钩子风格：${hook}`,
   ];
   if (opts.scriptSkeleton?.trim()) {
-    parts.push(
-      `Proven storyboard skeleton (adapt subject only):\n${opts.scriptSkeleton.trim()}`
-    );
+    parts.push(`可参考的分镜骨架（只改编主体）：\n${opts.scriptSkeleton.trim()}`);
   }
   return parts.join("\n");
 }
@@ -88,40 +86,42 @@ function sanitizeLLMOutput(text: string): string {
     .trim();
 }
 
-/** 解析 [EN] / [ZH]|[中文] 双语文稿 */
-function parseBilingualOutput(text: string): { en: string; zh?: string } {
-  const sanitized = sanitizeLLMOutput(text);
-  const enMatch = sanitized.match(/\[EN\]\s*\n?([\s\S]*?)(?=\n\s*\[(?:ZH|中文)\])/i);
-  const zhMatch = sanitized.match(/\[(?:ZH|中文)\]\s*\n?([\s\S]*)$/i);
-
-  if (enMatch?.[1]?.trim()) {
-    return { en: enMatch[1].trim(), zh: zhMatch?.[1]?.trim() || undefined };
-  }
-  return { en: sanitized };
-}
-
-/** 规则引擎降级时构造可读中文摘要 */
-function buildRulesChinese(userInput: string, english: string, duration: number): string {
+/** 规则引擎降级：用中文可读稿包一层（仍基于规则英文结构提炼卖点） */
+function buildRulesChineseStoryboard(
+  userInput: string,
+  duration: number,
+  options: SmartEnhanceOptions
+): string {
+  const en = enhancePrompt(userInput, options);
   return [
-    `【商品】${userInput.trim().slice(0, 120)}`,
-    `【时长】约 ${duration} 秒电商带货分镜`,
-    "【说明】当前为模板引擎脚本；可直接点生成，或重新点智能增强获取 AI 导演版。",
+    `【商品】${userInput.trim().slice(0, 160)}`,
+    `【时长】约 ${duration} 秒电商带货分镜（模板润色）`,
+    "【说明】当前为规则模板稿；可直接点生成（将自动译成英文投稿），或再次点击 AI 润色。",
     "",
-    "【英文脚本预览】",
-    english.slice(0, 500) + (english.length > 500 ? "…" : ""),
-  ].join("\n");
+    "【分镜要点】",
+    "第0-2秒（黄金钩子）：突出痛点或利益点，快速抓住注意力。",
+    `第2-${Math.min(duration, 7)}秒（产品展示）：围绕核心卖点展示商品质感与使用效果。`,
+    duration > 8 ? `第${Math.min(duration, 7)}-${duration}秒（收束）：强化记忆点并引导行动。` : "",
+    "",
+    "【灯光 / 色调 / 配乐】干净商业光、品类适配色调、轻快带货节奏。",
+    "",
+    "【英文结构参考（生成时会重译，可忽略）】",
+    en.slice(0, 400) + (en.length > 400 ? "…" : ""),
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /**
- * 智能增强：优先 LLM，失败降级规则引擎。
+ * 中文润色：优先 LLM，失败降级规则引擎。
  */
 export async function enhancePromptSmart(
   userInput: string,
   options: SmartEnhanceOptions = {}
 ): Promise<SmartEnhanceResult> {
   const trimmed = userInput.trim();
-  if (!trimmed) return { prompt: trimmed, source: "raw" };
-  if (options.skipEnhance) return { prompt: trimmed, source: "raw" };
+  if (!trimmed) return { promptZh: trimmed, source: "raw" };
+  if (options.skipEnhance) return { promptZh: trimmed, source: "raw" };
 
   const duration = options.duration || 10;
   const aspectRatio = options.aspectRatio || "9:16";
@@ -131,40 +131,37 @@ export async function enhancePromptSmart(
     try {
       const text = await chatComplete(
         [
-          { role: "system", content: buildSystemPrompt(options, duration, aspectRatio) },
+          { role: "system", content: buildPolishSystemPrompt(options, duration, aspectRatio) },
           { role: "user", content: buildUserMessage(trimmed, options) },
         ],
-        // 线上高峰常见 2–5 分钟；单次 300s，失败直接降级规则引擎不重试
-        { temperature: 0.7, maxTokens: 2400, timeoutMs: 300000, retries: 0 }
+        // 仅中文单稿，通常明显快于中英双稿；超时仍给足高峰余量
+        { temperature: 0.7, maxTokens: 1800, timeoutMs: 120000, retries: 0 }
       );
-      const { en, zh } = parseBilingualOutput(text);
-      if (en.length >= 50 && en.length <= 4000) {
-        return {
-          prompt: en,
-          promptZh: zh || buildRulesChinese(trimmed, en, duration),
-          source: "llm",
-        };
+      const zh = sanitizeLLMOutput(text)
+        .replace(/^\[(?:ZH|中文)\]\s*/i, "")
+        .replace(/^\[EN\][\s\S]*?(?=\[(?:ZH|中文)\]|$)/i, "")
+        .trim();
+      if (zh.length >= 40 && zh.length <= 4000) {
+        return { promptZh: zh, source: "llm" };
       }
-      fallbackReason = `LLM 输出长度异常（${en.length} 字符）`;
+      fallbackReason = `LLM 输出长度异常（${zh.length} 字符）`;
     } catch (e) {
       fallbackReason = e instanceof Error ? e.message : String(e);
     }
-    console.warn("[llm-enhancer] LLM 增强失败，降级规则引擎:", fallbackReason);
+    console.warn("[llm-enhancer] 中文润色失败，降级规则引擎:", fallbackReason);
   } else {
     console.warn("[llm-enhancer]", fallbackReason);
   }
 
-  const rulesEn = enhancePrompt(trimmed, options);
   return {
-    prompt: rulesEn,
-    promptZh: buildRulesChinese(trimmed, rulesEn, duration),
+    promptZh: buildRulesChineseStoryboard(trimmed, duration, options),
     source: "rules",
     fallbackReason,
   };
 }
 
 /**
- * 将用户修改后的中文分镜同步为英文 Seedance Prompt。
+ * 将用户中文分镜/润色稿同步为英文 Seedance Prompt（点「生成」时调用）。
  */
 export async function syncChineseStoryboardToEnglish(
   chineseScript: string,
@@ -186,7 +183,7 @@ export async function syncChineseStoryboardToEnglish(
         },
         { role: "user", content: chineseScript },
       ],
-      { temperature: 0.4, maxTokens: 1600, timeoutMs: 45000, retries: 1 }
+      { temperature: 0.4, maxTokens: 1600, timeoutMs: 60000, retries: 0 }
     );
     const cleaned = sanitizeLLMOutput(text).replace(/^\[EN\]\s*/i, "").trim();
     if (cleaned.length >= 40 && cleaned.length <= 4000) return cleaned;

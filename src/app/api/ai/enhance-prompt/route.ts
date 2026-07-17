@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { draftSmartPrompt } from "@/lib/prompt-enhancer";
 import { enhancePromptSmart, syncChineseStoryboardToEnglish } from "@/lib/ai/llm-enhancer";
 
 /**
- * mode=enhance（默认）：输出中英双稿
- * mode=sync：把用户改过的中文稿同步成英文物料（提交前调用）
+ * mode=enhance（默认）：中文润色稿（覆盖输入框）
+ * mode=sync：把当前中文稿译成英文 Seedance Prompt（点生成时调用）
  */
 export async function POST(req: NextRequest) {
   try {
@@ -40,7 +39,7 @@ export async function POST(req: NextRequest) {
       });
       if (!english) {
         return NextResponse.json(
-          { error: "中文稿同步英文失败，请稍后重试或改用英文预览提交" },
+          { error: "中文稿翻译英文失败，请稍后重试" },
           { status: 502 }
         );
       }
@@ -51,7 +50,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "请先输入商品描述或卖点" }, { status: 400 });
     }
 
-    const draft = draftSmartPrompt(prompt, { aspectRatio, category, hook });
     const result = await enhancePromptSmart(prompt, {
       aspectRatio,
       duration: durationNum,
@@ -62,9 +60,9 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({
-      draft,
-      enhanced: result.prompt,
-      enhancedZh: result.promptZh || null,
+      enhancedZh: result.promptZh,
+      // 兼容旧字段：现已改为中文单稿
+      enhanced: result.promptZh,
       source: result.source,
       fallbackReason: result.fallbackReason,
     });

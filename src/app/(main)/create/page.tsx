@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Upload, Play, Loader2, XCircle,
   Wand2, Dices, Sparkles, X, Check,
@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -40,14 +39,15 @@ const suggestions = [
   { label: "轻奢项链", prompt: "S925纯银锁骨链，锆石镶嵌，精致小众设计，日常通勤百搭", icon: "💎" },
 ];
 
-/** 进度条与步骤按约 5 分钟峰值估算（与线上 LLM 实测接近） */
-const ENHANCE_ETA_MS = 300_000;
+/** 中文润色进度（单稿，通常快于原先中英双稿） */
+const ENHANCE_ETA_MS = 90_000;
 const ENHANCE_STEPS = [
-  { label: "理解你的需求", atMs: 0 },
-  { label: "解析商品信息、提炼卖点", atMs: 40_000 },
-  { label: "设计分镜与运镜", atMs: 100_000 },
-  { label: "生成中文可读稿与英文投稿稿", atMs: 180_000 },
+  { label: "理解商品描述", atMs: 0 },
+  { label: "提炼卖点", atMs: 12_000 },
+  { label: "设计中文分镜", atMs: 30_000 },
+  { label: "写回输入框", atMs: 60_000 },
 ];
+const PROMPT_MAX = 4000;
 
 interface UploadedImage {
   preview: string;
@@ -91,9 +91,10 @@ export default function CreatePage() {
   const [enhancing, setEnhancing] = useState(false);
   const [enhanceStep, setEnhanceStep] = useState(0);
   const [enhanceElapsed, setEnhanceElapsed] = useState(0);
-  const [englishScript, setEnglishScript] = useState<string | null>(null);
-  const [chineseScript, setChineseScript] = useState<string | null>(null);
-  const [zhDirty, setZhDirty] = useState(false);
+  /** 已润色：点生成时把当前中文框内容译成英文再提交 */
+  const [polished, setPolished] = useState(false);
+  /** 润色前原文，用于撤销 */
+  const [promptBeforePolish, setPromptBeforePolish] = useState<string | null>(null);
   const [enhanceSource, setEnhanceSource] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [enhanceAbort, setEnhanceAbort] = useState<AbortController | null>(null);
@@ -107,10 +108,7 @@ export default function CreatePage() {
   const [showBatchDelete, setShowBatchDelete] = useState(false);
   const [deleteOne, setDeleteOne] = useState<HistoryItem | null>(null);
   const [deletingOne, setDeletingOne] = useState(false);
-  const [scriptFlash, setScriptFlash] = useState(false);
-  const scriptPanelRef = useRef<HTMLDivElement>(null);
 
-  const hasScript = chineseScript !== null || englishScript !== null;
   const m = models.find((x) => x.id === selectedModel);
 
   const loadHistory = useCallback(async () => {
@@ -163,11 +161,18 @@ export default function CreatePage() {
     return () => clearInterval(tick);
   }, [enhancing]);
 
-  const clearScripts = () => {
-    setEnglishScript(null);
-    setChineseScript(null);
-    setZhDirty(false);
+  const clearPolish = () => {
+    setPolished(false);
+    setPromptBeforePolish(null);
     setEnhanceSource(null);
+  };
+
+  const undoPolish = () => {
+    if (promptBeforePolish == null) return;
+    setPrompt(promptBeforePolish);
+    setCharCount(promptBeforePolish.length);
+    clearPolish();
+    toast.success("已恢复润色前的描述");
   };
 
   const uploadImage = async (file: File) => {
@@ -210,7 +215,6 @@ export default function CreatePage() {
     const ac = new AbortController();
     setEnhanceAbort(ac);
     setEnhancing(true);
-    clearScripts();
     try {
       const res = await fetch("/api/ai/enhance-prompt", {
         method: "POST",
@@ -227,24 +231,25 @@ export default function CreatePage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "增强失败");
+        toast.error(data.error || "润色失败");
         return;
       }
-      setEnglishScript(data.enhanced);
-      setChineseScript(data.enhancedZh || data.enhanced);
-      setZhDirty(false);
+      const zh = String(data.enhancedZh || data.enhanced || "").trim();
+      if (!zh) {
+        toast.error("润色结果为空");
+        return;
+      }
+      // 首次润色保留原文，便于撤销；再次润色仍基于当前框内容
+      setPromptBeforePolish((prev) => prev ?? prompt);
+      setPrompt(zh.slice(0, PROMPT_MAX));
+      setCharCount(Math.min(zh.length, PROMPT_MAX));
+      setPolished(true);
       setEnhanceSource(data.source);
       setEnhanceStep(ENHANCE_STEPS.length - 1);
-      setScriptFlash(true);
-      // 布局会切到结果视图；滚到结果卡顶部，避免仍停在模型选择区
-      requestAnimationFrame(() => {
-        scriptPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-      window.setTimeout(() => setScriptFlash(false), 2600);
       if (data.source === "llm") {
-        toast.success("分镜已生成，左侧已切换为「AI 分镜结果」");
+        toast.success("已润色并写回输入框，可继续修改后点生成");
       } else {
-        toast.warning(`已降级模板脚本：${data.fallbackReason || "未知原因"}`);
+        toast.warning(`已用模板润色：${data.fallbackReason || "未知原因"}`);
       }
     } catch (e: any) {
       if (e?.name !== "AbortError") toast.error("网络错误");
@@ -254,9 +259,15 @@ export default function CreatePage() {
     }
   };
 
-  const resolveEnglishForSubmit = async (): Promise<string | null> => {
-    if (!englishScript?.trim() && !chineseScript?.trim()) return prompt || null;
-    if (!zhDirty || !chineseScript?.trim()) return englishScript;
+  /** 已润色：把当前中文框译成英文；未润色：直接用原文（服务端规则包装） */
+  const resolveEnglishForSubmit = async (): Promise<{ prompt: string; skipEnhance: boolean } | null> => {
+    if (!polished) {
+      return { prompt: prompt.trim(), skipEnhance: false };
+    }
+    if (!prompt.trim()) {
+      toast.error("请输入视频描述");
+      return null;
+    }
     setSyncing(true);
     try {
       const res = await fetch("/api/ai/enhance-prompt", {
@@ -264,21 +275,19 @@ export default function CreatePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "sync",
-          chineseScript,
+          chineseScript: prompt,
           aspectRatio,
           duration: parseInt(duration),
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.english) {
-        toast.error(data.error || "中文稿同步英文失败");
+        toast.error(data.error || "中文稿翻译英文失败");
         return null;
       }
-      setEnglishScript(data.english);
-      setZhDirty(false);
-      return data.english as string;
+      return { prompt: data.english as string, skipEnhance: true };
     } catch {
-      toast.error("同步英文失败");
+      toast.error("翻译英文失败");
       return null;
     } finally {
       setSyncing(false);
@@ -286,7 +295,7 @@ export default function CreatePage() {
   };
 
   const handleGenerate = async () => {
-    if (mode === "text2video" && !prompt.trim() && !englishScript?.trim()) {
+    if (mode === "text2video" && !prompt.trim()) {
       toast.error("请输入视频描述");
       return;
     }
@@ -305,21 +314,20 @@ export default function CreatePage() {
       }
     }
 
-    const finalEnglish = await resolveEnglishForSubmit();
-    if (finalEnglish === null && (chineseScript || englishScript)) return;
+    const resolved = await resolveEnglishForSubmit();
+    if (!resolved) return;
 
     setGenerating(true);
     setTaskStatus({ status: "pending", progress: 0 });
     try {
-      const useEnhanced = Boolean(finalEnglish?.trim() && (englishScript || chineseScript));
       const res = await fetch("/api/ai/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: mode,
           model: selectedModel,
-          prompt: useEnhanced ? finalEnglish : prompt || null,
-          skipEnhance: useEnhanced,
+          prompt: resolved.prompt || null,
+          skipEnhance: resolved.skipEnhance,
           imageUrl: mode === "image2video" ? images[0]?.url || null : null,
           duration: parseInt(duration),
           aspectRatio,
@@ -493,17 +501,17 @@ export default function CreatePage() {
 
   return (
     <>
-      {/* 设计分镜蒙层：按 2–5 分钟峰值提示 */}
+      {/* AI 润色蒙层 */}
       {enhancing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm px-4">
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-card shadow-2xl p-6">
             <div className="flex items-start justify-between mb-3">
               <div>
                 <h2 className="text-lg font-semibold bg-gradient-to-r from-[var(--brand-g1)] to-[var(--brand-g2)] bg-clip-text text-transparent">
-                  正在设计分镜脚本
+                  正在 AI 润色
                 </h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  预计 2–5 分钟 · 已用时 {elapsedLabel}
+                  预计约 30–90 秒 · 已用时 {elapsedLabel}
                 </p>
               </div>
               <button
@@ -544,8 +552,19 @@ export default function CreatePage() {
               })}
             </ul>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              完成后左侧会切换为「AI 分镜结果」，可滚动查看完整中英文稿（不会替换你的商品描述）。
+              完成后会直接覆盖上方输入框；点「生成」时再自动译成英文投稿。
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* 生成前中文→英文 */}
+      {syncing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm px-4">
+          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-card shadow-2xl p-6 text-center">
+            <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-[var(--brand-active)]" />
+            <p className="text-sm font-medium text-foreground">正在翻译为英文投稿稿…</p>
+            <p className="mt-1 text-xs text-muted-foreground">通常十几秒内完成</p>
           </div>
         </div>
       )}
@@ -559,7 +578,7 @@ export default function CreatePage() {
               value={selectedModel}
               models={models}
               onChange={setSelectedModel}
-              disabled={generating || enhancing}
+              disabled={generating || enhancing || syncing}
             />
 
             <CreateTypeTabs
@@ -583,199 +602,140 @@ export default function CreatePage() {
               </div>
             )}
 
-            {/* 分镜已出：结果优先置顶；图片/描述收成摘要，左栏可正常滚动 */}
-            {hasScript ? (
-              <>
-                <div
-                  ref={scriptPanelRef}
-                  className={cn(
-                    "shrink-0 overflow-hidden rounded-xl border bg-[#141516] transition",
-                    scriptFlash
-                      ? "border-[var(--brand-g1)] shadow-[0_0_0_1px_var(--brand-g1)]"
-                      : "border-[var(--brand-g1)]/40"
-                  )}
-                >
-                  <div className="flex items-center gap-2 border-b border-white/[0.06] bg-[var(--brand-g1)]/10 px-3 py-2.5">
-                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--brand-active)]" />
-                    <span className="text-sm font-medium text-[#edeef0]">AI 分镜结果</span>
-                    <Badge className="border-0 bg-black/30 px-1.5 py-0 text-[10px] text-[#b0b4ba]">
-                      {enhanceSource === "llm" ? "AI 导演" : "模板引擎"}
-                    </Badge>
-                    {zhDirty && (
-                      <Badge className="border-0 bg-amber-500/20 px-1.5 py-0 text-[10px] text-amber-300">
-                        已修改
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="space-y-3 p-3">
-                    <div>
-                      <p className="mb-1.5 text-[11px] font-medium text-[#b0b4ba]">中文稿（可编辑）</p>
-                      <Textarea
-                        value={chineseScript || ""}
-                        onChange={(e) => {
-                          setChineseScript(e.target.value);
-                          setZhDirty(true);
-                        }}
-                        rows={12}
-                        className="min-h-[220px] resize-y border border-white/5 bg-black/20 px-3 py-2.5 text-sm leading-relaxed text-[#edeef0]/90 focus-visible:ring-1 focus-visible:ring-[var(--brand-g1)]/40"
-                      />
-                    </div>
-                    <div>
-                      <p className="mb-1.5 text-[11px] font-medium text-[#b0b4ba]">
-                        英文投稿稿
-                        <span className="ml-1 font-normal text-white/35">（点底部生成时提交这份）</span>
-                      </p>
-                      <pre className="max-h-[240px] overflow-auto rounded-lg border border-white/5 bg-black/30 p-3 text-[11px] whitespace-pre-wrap text-white/55">
-                        {englishScript}
-                      </pre>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="shrink-0 rounded-xl border border-[#272a2d] bg-[#0c0c0e]/40 px-4 py-3">
-                  <div className="mb-1 flex items-center justify-between gap-2">
-                    <p className="text-xs font-medium text-[#b0b4ba]">商品描述</p>
-                    <button
-                      type="button"
-                      onClick={clearScripts}
-                      className="shrink-0 text-[11px] text-[var(--brand-active)] hover:underline"
-                    >
-                      返回修改描述并重新设计
-                    </button>
-                  </div>
-                  <p className="line-clamp-2 text-sm leading-relaxed text-[#edeef0]/80">{prompt}</p>
-                </div>
-
-                {mode === "image2video" && images.length > 0 && (
-                  <div className="shrink-0">
-                    <p className="mb-2 text-xs font-medium text-[#b0b4ba]">参考图 · {images.length} 张</p>
-                    <div className="flex gap-2 overflow-x-auto pb-1">
-                      {images.map((img) => (
-                        // eslint-disable-next-line @next/next/no-img-element
+            {mode === "image2video" && (
+              <div>
+                <p className="mb-3 text-sm font-medium text-[#edeef0]">上传图片</p>
+                {images.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {images.map((img, i) => (
+                      <div key={img.preview} className="relative">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          key={img.preview}
                           src={img.preview}
                           alt=""
-                          className="h-14 w-14 shrink-0 rounded-lg object-cover ring-1 ring-white/10"
+                          className={cn(
+                            "h-[120px] w-[120px] rounded-xl object-cover ring-1 ring-white/10",
+                            img.uploading && "opacity-50"
+                          )}
                         />
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                {mode === "image2video" && (
-                  <div>
-                    <p className="mb-3 text-sm font-medium text-[#edeef0]">上传图片</p>
-                    {images.length > 0 ? (
-                      <div className="flex flex-wrap gap-2">
-                        {images.map((img, i) => (
-                          <div key={img.preview} className="relative">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={img.preview}
-                              alt=""
-                              className={cn(
-                                "h-[120px] w-[120px] rounded-xl object-cover ring-1 ring-white/10",
-                                img.uploading && "opacity-50"
-                              )}
-                            />
-                            {img.uploading && (
-                              <div className="absolute inset-0 flex items-center justify-center">
-                                <Loader2 className="h-5 w-5 animate-spin text-[var(--brand-active)]" />
-                              </div>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => removeImage(i)}
-                              className="absolute -right-1.5 -top-1.5 rounded-full bg-[#1a1a1e] p-0.5 ring-1 ring-white/15"
-                            >
-                              <XCircle className="h-3.5 w-3.5 text-white/70" />
-                            </button>
+                        {img.uploading && (
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <Loader2 className="h-5 w-5 animate-spin text-[var(--brand-active)]" />
                           </div>
-                        ))}
-                        <label className="flex h-[120px] w-[120px] cursor-pointer items-center justify-center rounded-xl border border-dashed border-white/15 text-[#b0b4ba] hover:border-white/30 hover:text-[#edeef0]">
-                          <Upload className="h-6 w-6" />
-                          <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
-                        </label>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeImage(i)}
+                          className="absolute -right-1.5 -top-1.5 rounded-full bg-[#1a1a1e] p-0.5 ring-1 ring-white/15"
+                        >
+                          <XCircle className="h-3.5 w-3.5 text-white/70" />
+                        </button>
                       </div>
-                    ) : (
-                      <label className="flex h-[120px] w-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 text-[#b0b4ba] transition hover:border-white/30 hover:text-[#edeef0]">
-                        <Upload className="h-6 w-6" />
-                        <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
-                      </label>
-                    )}
+                    ))}
+                    <label className="flex h-[120px] w-[120px] cursor-pointer items-center justify-center rounded-xl border border-dashed border-white/15 text-[#b0b4ba] hover:border-white/30 hover:text-[#edeef0]">
+                      <Upload className="h-6 w-6" />
+                      <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
+                    </label>
                   </div>
+                ) : (
+                  <label className="flex h-[120px] w-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 text-[#b0b4ba] transition hover:border-white/30 hover:text-[#edeef0]">
+                    <Upload className="h-6 w-6" />
+                    <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
+                  </label>
                 )}
+              </div>
+            )}
 
-                <div>
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-[#edeef0]">商品描述</p>
+            <div>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium text-[#edeef0]">商品描述</p>
+                  {polished && (
+                    <span className="rounded-full bg-[var(--brand-g1)]/15 px-2 py-0.5 text-[10px] text-[var(--brand-active)]">
+                      已润色{enhanceSource === "rules" ? "·模板" : ""}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  {polished && promptBeforePolish != null && (
                     <button
                       type="button"
-                      onClick={() => {
-                        const s = suggestions[Math.floor(Math.random() * suggestions.length)];
-                        setPrompt(s.prompt);
-                        setCharCount(s.prompt.length);
-                        clearScripts();
-                      }}
-                      className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] hover:text-[#edeef0]"
+                      onClick={undoPolish}
+                      className="text-xs text-[#b0b4ba] hover:text-[#edeef0]"
                     >
-                      <Dices className="h-3.5 w-3.5" />
-                      随机灵感
+                      撤销润色
                     </button>
-                  </div>
-                  <div className="rounded-xl border border-[#272a2d] bg-[#0c0c0e]/40">
-                    <Textarea
-                      placeholder="描述商品和卖点，例如：夏季碎花连衣裙，轻薄透气，收腰显瘦…"
-                      value={prompt}
-                      onChange={(e) => {
-                        setPrompt(e.target.value);
-                        setCharCount(e.target.value.length);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                          e.preventDefault();
-                        }
-                      }}
-                      maxLength={2000}
-                      className="min-h-[120px] resize-none border-0 bg-transparent px-4 py-3.5 text-sm leading-relaxed text-[#edeef0] placeholder:text-white/30 focus-visible:ring-0"
-                    />
-                    <div className="flex items-center justify-between gap-2 px-3 pb-3">
-                      <button
-                        type="button"
-                        onClick={handleEnhance}
-                        disabled={enhancing || generating || syncing || !prompt.trim()}
-                        className={cn(
-                          "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition",
-                          "border border-[var(--brand-g1)]/35 bg-[var(--brand-g1)]/10 text-[var(--brand-active)]",
-                          "hover:bg-[var(--brand-g1)]/18 disabled:pointer-events-none disabled:opacity-40"
-                        )}
-                      >
-                        {enhancing ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Wand2 className="h-3.5 w-3.5" />
-                        )}
-                        {enhancing ? "AI 导演设计中…" : "AI 设计分镜"}
-                      </button>
-                      <span className="text-[11px] tabular-nums text-white/25">{charCount}/2000</span>
-                    </div>
-                  </div>
-                  <p className="mt-2 text-[11px] leading-relaxed text-[#b0b4ba]">
-                    设计完成后，左侧顶部会展示完整「AI 分镜结果」，可上下滚动查看。
-                  </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const s = suggestions[Math.floor(Math.random() * suggestions.length)];
+                      setPrompt(s.prompt);
+                      setCharCount(s.prompt.length);
+                      clearPolish();
+                    }}
+                    className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] hover:text-[#edeef0]"
+                  >
+                    <Dices className="h-3.5 w-3.5" />
+                    随机灵感
+                  </button>
                 </div>
-              </>
-            )}
+              </div>
+              <div
+                className={cn(
+                  "rounded-xl border bg-[#0c0c0e]/40",
+                  polished ? "border-[var(--brand-g1)]/35" : "border-[#272a2d]"
+                )}
+              >
+                <Textarea
+                  placeholder="描述商品和卖点，例如：夏季碎花连衣裙，轻薄透气，收腰显瘦…"
+                  value={prompt}
+                  onChange={(e) => {
+                    setPrompt(e.target.value);
+                    setCharCount(e.target.value.length);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                      e.preventDefault();
+                    }
+                  }}
+                  maxLength={PROMPT_MAX}
+                  className="min-h-[160px] resize-y border-0 bg-transparent px-4 py-3.5 text-sm leading-relaxed text-[#edeef0] placeholder:text-white/30 focus-visible:ring-0"
+                />
+                <div className="flex items-center justify-between gap-2 px-3 pb-3">
+                  <button
+                    type="button"
+                    onClick={handleEnhance}
+                    disabled={enhancing || generating || syncing || !prompt.trim()}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition",
+                      "border border-[var(--brand-g1)]/35 bg-[var(--brand-g1)]/10 text-[var(--brand-active)]",
+                      "hover:bg-[var(--brand-g1)]/18 disabled:pointer-events-none disabled:opacity-40"
+                    )}
+                  >
+                    {enhancing ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Wand2 className="h-3.5 w-3.5" />
+                    )}
+                    {enhancing ? "润色中…" : "AI 润色"}
+                  </button>
+                  <span className="text-[11px] tabular-nums text-white/25">
+                    {charCount}/{PROMPT_MAX}
+                  </span>
+                </div>
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-[#b0b4ba]">
+                点「AI 润色」会用中文分镜覆盖本框；点「生成」时再自动译成英文投稿给模型。
+              </p>
+            </div>
           </>
         }
         footer={
           <div className="space-y-2">
-            {hasScript && !enhancing && (
+            {polished && !enhancing && !syncing && (
               <p className="text-center text-[11px] text-[#b0b4ba]">
-                {zhDirty ? "将先同步中文改动为英文，再提交" : "将使用 AI 分镜英文稿生成"}
+                将先把当前中文稿译成英文，再提交生成
               </p>
             )}
             <CreateActionBar
@@ -786,11 +746,11 @@ export default function CreatePage() {
               disabled={generating || enhancing || syncing}
               loadingLabel={
                 syncing
-                  ? "同步英文稿…"
+                  ? "翻译英文稿…"
                   : generating
                     ? `生成中 ${taskStatus?.progress || 0}%`
                     : enhancing
-                      ? "等待分镜…"
+                      ? "润色中…"
                       : null
               }
               onDurationChange={setDuration}

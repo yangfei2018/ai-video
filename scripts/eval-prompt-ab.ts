@@ -59,7 +59,7 @@ async function main() {
         resolution: RESOLUTION,
         category: s.category,
       });
-      groupB = result.prompt;
+      groupB = result.promptZh;
       bSource = result.source;
     }
 
