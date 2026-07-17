@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Upload, Play, Loader2, XCircle,
-  Wand2, Dices, Sparkles, X, Check, ChevronDown, ChevronUp,
+  Wand2, Dices, Sparkles, X, Check,
   Download, Trash2, CheckSquare, Square, Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,11 +40,13 @@ const suggestions = [
   { label: "轻奢项链", prompt: "S925纯银锁骨链，锆石镶嵌，精致小众设计，日常通勤百搭", icon: "💎" },
 ];
 
+/** 进度条与步骤按约 5 分钟峰值估算（与线上 LLM 实测接近） */
+const ENHANCE_ETA_MS = 300_000;
 const ENHANCE_STEPS = [
   { label: "理解你的需求", atMs: 0 },
-  { label: "解析商品信息、提炼卖点", atMs: 25_000 },
-  { label: "设计分镜与运镜", atMs: 70_000 },
-  { label: "生成中文可读稿与英文投稿稿", atMs: 120_000 },
+  { label: "解析商品信息、提炼卖点", atMs: 40_000 },
+  { label: "设计分镜与运镜", atMs: 100_000 },
+  { label: "生成中文可读稿与英文投稿稿", atMs: 180_000 },
 ];
 
 interface UploadedImage {
@@ -92,7 +94,6 @@ export default function CreatePage() {
   const [englishScript, setEnglishScript] = useState<string | null>(null);
   const [chineseScript, setChineseScript] = useState<string | null>(null);
   const [zhDirty, setZhDirty] = useState(false);
-  const [showEnglish, setShowEnglish] = useState(false);
   const [enhanceSource, setEnhanceSource] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [enhanceAbort, setEnhanceAbort] = useState<AbortController | null>(null);
@@ -106,6 +107,8 @@ export default function CreatePage() {
   const [showBatchDelete, setShowBatchDelete] = useState(false);
   const [deleteOne, setDeleteOne] = useState<HistoryItem | null>(null);
   const [deletingOne, setDeletingOne] = useState(false);
+  const [scriptFlash, setScriptFlash] = useState(false);
+  const scriptPanelRef = useRef<HTMLDivElement>(null);
 
   const hasScript = chineseScript !== null || englishScript !== null;
   const m = models.find((x) => x.id === selectedModel);
@@ -165,7 +168,6 @@ export default function CreatePage() {
     setChineseScript(null);
     setZhDirty(false);
     setEnhanceSource(null);
-    setShowEnglish(false);
   };
 
   const uploadImage = async (file: File) => {
@@ -233,8 +235,14 @@ export default function CreatePage() {
       setZhDirty(false);
       setEnhanceSource(data.source);
       setEnhanceStep(ENHANCE_STEPS.length - 1);
+      setScriptFlash(true);
+      // 布局会切到结果视图；滚到结果卡顶部，避免仍停在模型选择区
+      requestAnimationFrame(() => {
+        scriptPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      window.setTimeout(() => setScriptFlash(false), 2600);
       if (data.source === "llm") {
-        toast.success("分镜已就绪，可改中文稿后再生成");
+        toast.success("分镜已生成，左侧已切换为「AI 分镜结果」");
       } else {
         toast.warning(`已降级模板脚本：${data.fallbackReason || "未知原因"}`);
       }
@@ -474,7 +482,9 @@ export default function CreatePage() {
     setBatchDownloading(false);
   };
 
-  const progressPct = enhancing ? Math.min(94, 6 + (enhanceElapsed / 180_000) * 88) : 0;
+  const progressPct = enhancing
+    ? Math.min(96, 4 + (enhanceElapsed / ENHANCE_ETA_MS) * 92)
+    : 0;
   const elapsedLabel = (() => {
     const s = Math.floor(enhanceElapsed / 1000);
     const m = Math.floor(s / 60);
@@ -483,20 +493,21 @@ export default function CreatePage() {
 
   return (
     <>
-      {/* 设计分镜蒙层：保留 1–3 分钟预期，配色回归站点紫系 */}
+      {/* 设计分镜蒙层：按 2–5 分钟峰值提示 */}
       {enhancing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm px-4">
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-card shadow-2xl p-6">
             <div className="flex items-start justify-between mb-3">
               <div>
                 <h2 className="text-lg font-semibold bg-gradient-to-r from-[var(--brand-g1)] to-[var(--brand-g2)] bg-clip-text text-transparent">
-                  正在设计提示词
+                  正在设计分镜脚本
                 </h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  预计 1–3 分钟 · 已用时 {elapsedLabel}
+                  预计 2–5 分钟 · 已用时 {elapsedLabel}
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   enhanceAbort?.abort();
                   setEnhancing(false);
@@ -533,7 +544,7 @@ export default function CreatePage() {
               })}
             </ul>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              AI 导演需调用大模型编写完整分镜，高峰期可能接近 3 分钟，完成后会自动关闭。
+              AI 导演会调用大模型写完整中英文分镜，完成后会出现在左侧下方的「AI 分镜结果」卡片里（不是替换上方商品描述）。
             </p>
           </div>
         </div>
@@ -609,106 +620,127 @@ export default function CreatePage() {
               </div>
             )}
 
-            <div>
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-[#edeef0]">提示词</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const s = suggestions[Math.floor(Math.random() * suggestions.length)];
-                    setPrompt(s.prompt);
-                    setCharCount(s.prompt.length);
-                    clearScripts();
-                  }}
-                  className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] hover:text-[#edeef0]"
-                >
-                  <Dices className="h-3.5 w-3.5" />
-                  随机灵感
-                </button>
-              </div>
-              <div className="rounded-xl border border-[#272a2d] bg-[#0c0c0e]/40">
-                <Textarea
-                  placeholder="描述商品和卖点，例如：夏季碎花连衣裙，轻薄透气，收腰显瘦…"
-                  value={prompt}
-                  onChange={(e) => {
-                    setPrompt(e.target.value);
-                    setCharCount(e.target.value.length);
-                    if (hasScript) clearScripts();
-                  }}
-                  onKeyDown={(e) => {
-                    // 阻止 IME 确认/回车误触底栏「生成」
-                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                      e.preventDefault();
-                    }
-                  }}
-                  maxLength={2000}
-                  className="min-h-[140px] resize-none border-0 bg-transparent px-4 py-3.5 text-sm leading-relaxed text-[#edeef0] placeholder:text-white/30 focus-visible:ring-0"
-                />
-                <div className="flex items-center justify-between gap-2 px-3 pb-3">
-                  <button
-                    type="button"
-                    onClick={handleEnhance}
-                    disabled={enhancing || generating || syncing || !prompt.trim()}
-                    className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition",
-                      "border border-[var(--brand-g1)]/35 bg-[var(--brand-g1)]/10 text-[var(--brand-active)]",
-                      "hover:bg-[var(--brand-g1)]/18 disabled:pointer-events-none disabled:opacity-40"
-                    )}
-                  >
-                    {enhancing ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Wand2 className="h-3.5 w-3.5" />
-                    )}
-                    {enhancing ? "AI 导演设计中…" : "AI 设计分镜"}
-                  </button>
-                  <span className="text-[11px] tabular-nums text-white/25">{charCount}/2000</span>
+            {/* 有分镜结果时：收起商品描述，把结果卡顶到可见区，避免被裁切/滚不到 */}
+            {hasScript ? (
+              <>
+                <div className="rounded-xl border border-[#272a2d] bg-[#0c0c0e]/40 px-4 py-3">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-[#b0b4ba]">商品描述</p>
+                    <button
+                      type="button"
+                      onClick={clearScripts}
+                      className="text-[11px] text-[var(--brand-active)] hover:underline"
+                    >
+                      返回修改描述并重新设计
+                    </button>
+                  </div>
+                  <p className="line-clamp-2 text-sm leading-relaxed text-[#edeef0]/80">{prompt}</p>
                 </div>
-              </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-[#b0b4ba]">
-                建议先点「AI 设计分镜」出脚本再生成；直接点底部「生成」只会用轻量模板，不会自动调用大模型。
-              </p>
-            </div>
 
-            {hasScript && (
-              <div className="overflow-hidden rounded-xl border border-[#272a2d] bg-[#141516]">
-                <div className="flex items-center gap-2 border-b border-white/[0.06] bg-white/[0.03] px-3 py-2">
-                  <Sparkles className="h-3.5 w-3.5 text-[var(--brand-active)]" />
-                  <span className="text-xs font-medium text-[#edeef0]/80">分镜脚本</span>
-                  <Badge className="border-0 bg-[rgba(221,234,248,0.08)] px-1.5 py-0 text-[10px] text-[#b0b4ba]">
-                    {enhanceSource === "llm" ? "AI 导演" : "模板引擎"}
-                  </Badge>
-                  {zhDirty && (
-                    <Badge className="border-0 bg-amber-500/20 px-1.5 py-0 text-[10px] text-amber-300">已修改</Badge>
+                <div
+                  ref={scriptPanelRef}
+                  className={cn(
+                    "overflow-hidden rounded-xl border bg-[#141516] transition",
+                    scriptFlash
+                      ? "border-[var(--brand-g1)] shadow-[0_0_0_1px_var(--brand-g1)]"
+                      : "border-[var(--brand-g1)]/40"
                   )}
-                  <button type="button" onClick={clearScripts} className="ml-auto text-[#b0b4ba] hover:text-white">
-                    <X className="h-3.5 w-3.5" />
-                  </button>
+                >
+                  <div className="flex items-center gap-2 border-b border-white/[0.06] bg-[var(--brand-g1)]/10 px-3 py-2.5">
+                    <Sparkles className="h-3.5 w-3.5 text-[var(--brand-active)]" />
+                    <span className="text-sm font-medium text-[#edeef0]">AI 分镜结果</span>
+                    <Badge className="border-0 bg-black/30 px-1.5 py-0 text-[10px] text-[#b0b4ba]">
+                      {enhanceSource === "llm" ? "AI 导演" : "模板引擎"}
+                    </Badge>
+                    {zhDirty && (
+                      <Badge className="border-0 bg-amber-500/20 px-1.5 py-0 text-[10px] text-amber-300">
+                        已修改
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="space-y-3 p-3">
+                    <div>
+                      <p className="mb-1.5 text-[11px] font-medium text-[#b0b4ba]">中文稿（可编辑）</p>
+                      <Textarea
+                        value={chineseScript || ""}
+                        onChange={(e) => {
+                          setChineseScript(e.target.value);
+                          setZhDirty(true);
+                        }}
+                        rows={10}
+                        className="min-h-[180px] resize-y border border-white/5 bg-black/20 px-3 py-2.5 text-sm leading-relaxed text-[#edeef0]/90 focus-visible:ring-1 focus-visible:ring-[var(--brand-g1)]/40"
+                      />
+                    </div>
+                    <div>
+                      <p className="mb-1.5 text-[11px] font-medium text-[#b0b4ba]">
+                        英文投稿稿
+                        <span className="ml-1 font-normal text-white/35">（点底部生成时提交这份）</span>
+                      </p>
+                      <pre className="max-h-[220px] overflow-auto rounded-lg border border-white/5 bg-black/30 p-3 text-[11px] whitespace-pre-wrap text-white/55">
+                        {englishScript}
+                      </pre>
+                    </div>
+                  </div>
                 </div>
-                <div className="p-3">
-                  <Textarea
-                    value={chineseScript || ""}
-                    onChange={(e) => {
-                      setChineseScript(e.target.value);
-                      setZhDirty(true);
-                    }}
-                    rows={6}
-                    className="min-h-[100px] resize-y border-0 bg-transparent p-0 text-sm leading-relaxed text-[#edeef0]/85 focus-visible:ring-0"
-                  />
+              </>
+            ) : (
+              <div>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-[#edeef0]">商品描述</p>
                   <button
                     type="button"
-                    onClick={() => setShowEnglish((v) => !v)}
-                    className="mt-2 flex items-center gap-1 text-[11px] text-[#b0b4ba] hover:text-[#edeef0]"
+                    onClick={() => {
+                      const s = suggestions[Math.floor(Math.random() * suggestions.length)];
+                      setPrompt(s.prompt);
+                      setCharCount(s.prompt.length);
+                      clearScripts();
+                    }}
+                    className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] hover:text-[#edeef0]"
                   >
-                    {showEnglish ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                    {showEnglish ? "收起英文稿" : "查看英文稿"}
+                    <Dices className="h-3.5 w-3.5" />
+                    随机灵感
                   </button>
-                  {showEnglish && (
-                    <pre className="mt-2 max-h-32 overflow-auto rounded-lg bg-black/30 p-2.5 text-[11px] whitespace-pre-wrap text-white/45">
-                      {englishScript}
-                    </pre>
-                  )}
                 </div>
+                <div className="rounded-xl border border-[#272a2d] bg-[#0c0c0e]/40">
+                  <Textarea
+                    placeholder="描述商品和卖点，例如：夏季碎花连衣裙，轻薄透气，收腰显瘦…"
+                    value={prompt}
+                    onChange={(e) => {
+                      setPrompt(e.target.value);
+                      setCharCount(e.target.value.length);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                        e.preventDefault();
+                      }
+                    }}
+                    maxLength={2000}
+                    className="min-h-[120px] resize-none border-0 bg-transparent px-4 py-3.5 text-sm leading-relaxed text-[#edeef0] placeholder:text-white/30 focus-visible:ring-0"
+                  />
+                  <div className="flex items-center justify-between gap-2 px-3 pb-3">
+                    <button
+                      type="button"
+                      onClick={handleEnhance}
+                      disabled={enhancing || generating || syncing || !prompt.trim()}
+                      className={cn(
+                        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition",
+                        "border border-[var(--brand-g1)]/35 bg-[var(--brand-g1)]/10 text-[var(--brand-active)]",
+                        "hover:bg-[var(--brand-g1)]/18 disabled:pointer-events-none disabled:opacity-40"
+                      )}
+                    >
+                      {enhancing ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Wand2 className="h-3.5 w-3.5" />
+                      )}
+                      {enhancing ? "AI 导演设计中…" : "AI 设计分镜"}
+                    </button>
+                    <span className="text-[11px] tabular-nums text-white/25">{charCount}/2000</span>
+                  </div>
+                </div>
+                <p className="mt-2 text-[11px] leading-relaxed text-[#b0b4ba]">
+                  设计完成后，左侧会直接展示「AI 分镜结果」（约 2–5 分钟），无需再往下找。
+                </p>
               </div>
             )}
           </>

@@ -33,11 +33,12 @@ export function CreateShell({
       <div className="flex min-h-0 flex-1 gap-4 px-4 pb-4 pt-3 md:px-6 md:pb-6">
         <aside
           className={cn(
-            "flex w-[min(500px,42vw)] min-w-[340px] max-w-[500px] shrink-0 flex-col",
+            // min-h-0 必须：否则 flex 子项按内容撑开，内部 overflow-y-auto 永不生效，底部结果卡被裁切且滚不到
+            "flex h-full min-h-0 w-[min(500px,42vw)] min-w-[340px] max-w-[500px] shrink-0 flex-col",
             "overflow-hidden rounded-3xl border border-white/[0.06] bg-[var(--brand-panel)]"
           )}
         >
-          <div className="px-6 pt-6">
+          <div className="shrink-0 px-6 pt-6">
             <h1 className="text-[20px] font-medium leading-none tracking-tight text-[#edeef0]">
               {title}
             </h1>
@@ -46,11 +47,13 @@ export function CreateShell({
             )}
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-4 pt-4">
+          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-6 pb-4 pt-4">
             {left}
           </div>
 
-          <div className="relative z-20 border-t border-white/[0.04] px-6 py-4">{footer}</div>
+          <div className="relative z-20 shrink-0 border-t border-white/[0.04] px-6 py-4">
+            {footer}
+          </div>
         </aside>
 
         <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
