@@ -46,7 +46,7 @@ function segmentGuide(duration: number): string {
 
 function buildSystemPrompt(opts: SmartEnhanceOptions, duration: number, aspectRatio: string): string {
   return [
-    "You are a senior TikTok e-commerce ad director. Convert the user's product description into a production-ready video storyboard.",
+    "You are a senior TikTok e-commerce ad director. Convert the user's product description into a detailed production-ready storyboard.",
     "",
     "Rules:",
     `1. ${segmentGuide(duration)}`,
@@ -57,11 +57,21 @@ function buildSystemPrompt(opts: SmartEnhanceOptions, duration: number, aspectRa
       ? "5. Animate from the provided product photo as first frame; do not change product appearance."
       : "5. Strong scroll-stopping hook in first 2 seconds.",
     `6. Include [LIGHTING], [COLOR GRADE], [MUSIC], and Technical line with ${aspectRatio}.`,
-    "7. Output EXACTLY this format (no markdown fences, no extra text):",
+    "",
+    "Output format — NO markdown fences, NO extra commentary:",
+    "",
     "[EN]",
-    "<English Seedance prompt — detailed camera moves, lighting, styling>",
+    "<English Seedance-generation prompt: all shots in one paragraph, detailed camera moves, lighting, color grade, music, technical format>",
+    "",
     "[ZH]",
-    "<中文分镜预览 — 镜头结构+画面+运镜,保留摄影术语英文,方便商家编辑>",
+    "<完整中文分镜导演稿,每个镜头详细展开,格式如下:>",
+    "第0-X秒（镜头名）",
+    "画面：<详细描述场景、构图、人物动作、产品状态>",
+    "运镜：<具体运镜方式,摄影术语保留英文>",
+    "卖点：<该镜头要传达的核心卖点>",
+    "（所有镜头逐一写完）",
+    "[灯光 / 色调 / 配乐]",
+    "<灯光方案> / <色调方案> / <配乐建议,音乐风格+BPM>",
   ].join("\n");
 }
 
