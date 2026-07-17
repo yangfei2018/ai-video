@@ -134,8 +134,8 @@ export async function enhancePromptSmart(
           { role: "system", content: buildPolishSystemPrompt(options, duration, aspectRatio) },
           { role: "user", content: buildUserMessage(trimmed, options) },
         ],
-        // 仅中文单稿，通常明显快于中英双稿；超时仍给足高峰余量
-        { temperature: 0.7, maxTokens: 1800, timeoutMs: 120000, retries: 0 }
+        // 仅中文单稿；高峰仍需充足余量
+        { temperature: 0.7, maxTokens: 1800, timeoutMs: 180000, retries: 0 }
       );
       const zh = sanitizeLLMOutput(text)
         .replace(/^\[(?:ZH|中文)\]\s*/i, "")
@@ -183,7 +183,7 @@ export async function syncChineseStoryboardToEnglish(
         },
         { role: "user", content: chineseScript },
       ],
-      { temperature: 0.4, maxTokens: 1600, timeoutMs: 60000, retries: 0 }
+      { temperature: 0.4, maxTokens: 1600, timeoutMs: 120000, retries: 0 }
     );
     const cleaned = sanitizeLLMOutput(text).replace(/^\[EN\]\s*/i, "").trim();
     if (cleaned.length >= 40 && cleaned.length <= 4000) return cleaned;
