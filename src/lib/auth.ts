@@ -87,7 +87,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user) {
         session.user.id = token.id as string;
         if (isDev) {
-          (session.user as any).credits = 20;
+          try {
+            const { findDevUserById } = await import("./dev-store");
+            const u = findDevUserById(token.id as string);
+            (session.user as any).credits = u?.credits ?? 20;
+          } catch {
+            (session.user as any).credits = 20;
+          }
         } else {
           try {
             const { prisma } = await import("./prisma");

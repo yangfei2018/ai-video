@@ -18,6 +18,8 @@ model User {
   role              String   @default("user")
   inviteCode        String?  @unique
   removeAiWatermark Boolean  @default(false)
+  planKey           String   @default("free") // free | starter | standard | pro | enterprise
+  planExpiresAt     DateTime?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -142,6 +144,10 @@ model Product {
   creditsAmount Int
   price         Int
   originalPrice Int?
+  type          String  @default("credits") // credits | subscription
+  planKey       String?
+  durationDays  Int?
+  bonusCredits  Int     @default(0)
   isActive      Boolean @default(true)
   sortOrder     Int     @default(0)
   createdAt     DateTime @default(now())

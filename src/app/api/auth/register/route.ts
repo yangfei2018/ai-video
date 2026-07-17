@@ -50,12 +50,18 @@ export async function POST(req: NextRequest) {
       const hashedPwd = password && password.length >= 6 ? await bcrypt.hash(password, 10) : null;
       const user = await prisma.user.create({ data: phone ? { phone, password: hashedPwd, name: "用户" + phone.slice(-4) } : { email, password: hashedPwd, name: email!.split("@")[0] } });
       await prisma.userCredits.create({ data: { userId: user.id, balance: 20, totalEarned: 20 } });
+      await prisma.creditTransaction.create({
+        data: { userId: user.id, type: "earn", amount: 20, source: "注册赠送" },
+      });
       return NextResponse.json({ success: true });
     }
     if (!password || password.length < 6) return NextResponse.json({ error: "密码至少6位" }, { status: 400 });
     const hashed = await bcrypt.hash(password, 10);
     const user = await prisma.user.create({ data: phone ? { phone, password: hashed, name: "用户" + phone.slice(-4) } : { email, password: hashed, name: email!.split("@")[0] } });
     await prisma.userCredits.create({ data: { userId: user.id, balance: 20, totalEarned: 20 } });
+    await prisma.creditTransaction.create({
+      data: { userId: user.id, type: "earn", amount: 20, source: "注册赠送" },
+    });
     return NextResponse.json({ success: true });
   } catch (e: any) {
     console.error("注册失败:", e);

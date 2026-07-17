@@ -3,9 +3,9 @@
  * POST /api/orders/callback
  */
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { verifyWechatSign } from "@/lib/payment/wechat";
 import { verifyAlipaySign } from "@/lib/payment/alipay";
+import { completeOrder } from "@/lib/payment/complete-order";
 
 export async function POST(req: NextRequest) {
   try {
@@ -58,43 +58,6 @@ async function handleAlipayCallback(body: string) {
   }
 
   return new NextResponse("success");
-}
-
-/** 完成订单 - 增加用户积分 */
-async function completeOrder(orderId: string, transactionId: string) {
-  const order = await prisma.order.findUnique({
-    where: { id: orderId },
-    include: { product: true },
-  });
-
-  if (!order || order.status === "completed") return;
-
-  await prisma.$transaction([
-    prisma.order.update({
-      where: { id: orderId },
-      data: {
-        status: "completed",
-        transactionId,
-        paidAt: new Date(),
-      },
-    }),
-    prisma.userCredits.update({
-      where: { userId: order.userId },
-      data: {
-        balance: { increment: order.product?.creditsAmount || 0 },
-        totalEarned: { increment: order.product?.creditsAmount || 0 },
-      },
-    }),
-    prisma.creditTransaction.create({
-      data: {
-        userId: order.userId,
-        type: "earn",
-        amount: order.product?.creditsAmount || 0,
-        source: "积分充值",
-        referenceId: orderId,
-      },
-    }),
-  ]);
 }
 
 // 微信 XML 解析

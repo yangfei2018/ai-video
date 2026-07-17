@@ -5,6 +5,7 @@
  * 包含: 模板分类、示例模板、AI 模型配置、积分商品
  */
 import { PrismaClient } from "@prisma/client";
+import { seedProducts } from "./seed-products-data";
 
 const prisma = new PrismaClient();
 
@@ -101,19 +102,10 @@ async function main() {
   }
   console.log(`   ✓ 创建了 ${models.length} 个模型\n`);
 
-  // ========== 4. 积分商品 ==========
-  console.log("4. 创建积分商品...");
-  const products = [
-    { name: "50 积分包", creditsAmount: 50, price: 1990, originalPrice: 2990 },       // ¥19.90
-    { name: "150 积分包", creditsAmount: 150, price: 4990, originalPrice: 7990 },      // ¥49.90
-    { name: "500 积分包", creditsAmount: 500, price: 12900, originalPrice: 19900 },    // ¥129.00
-    { name: "1200 积分包", creditsAmount: 1200, price: 24900, originalPrice: 39900 },  // ¥249.00
-  ];
-
-  for (const p of products) {
-    await prisma.product.create({ data: p });
-  }
-  console.log(`   ✓ 创建了 ${products.length} 个积分商品\n`);
+  // ========== 4. 积分 / 订阅商品 ==========
+  console.log("4. 创建积分与订阅商品...");
+  const n = await seedProducts(prisma);
+  console.log(`   ✓ 创建了 ${n} 个商品\n`);
 
   console.log("========================================");
   console.log(" 种子数据导入完成!");

@@ -152,12 +152,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "不支持的生成类型" }, { status: 400 });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { role: true, removeAiWatermark: true },
-    });
-    const isAdmin = user?.role === "admin";
-    const watermark = !user?.removeAiWatermark;
+    let isAdmin = false;
+    let watermark = true;
+    if (process.env.NODE_ENV === "development") {
+      const { findDevUserById } = await import("@/lib/dev-store");
+      const du = findDevUserById(session.user.id);
+      isAdmin = du?.role === "admin";
+      watermark = !(du?.removeAiWatermark ?? false);
+    } else {
+      const user = await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { role: true, removeAiWatermark: true },
+      });
+      isAdmin = user?.role === "admin";
+      watermark = !user?.removeAiWatermark;
+    }
 
     // ── 图片分支 ──
     if (IMAGE_TYPES.has(type)) {

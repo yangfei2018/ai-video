@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import {
+  findDevUserById,
+  updateDevUser,
+  useDevDataStore,
+} from "@/lib/dev-store";
 
 const INVITE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
@@ -12,71 +16,94 @@ function generateInviteCode(): string {
   return code;
 }
 
-async function ensureInviteCode(userId: string, existing?: string | null): Promise<string> {
-  if (existing) return existing;
-
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const code = generateInviteCode();
-    try {
-      const updated = await prisma.user.update({
-        where: { id: userId },
-        data: { inviteCode: code },
-        select: { inviteCode: true },
-      });
-      if (updated.inviteCode) return updated.inviteCode;
-    } catch {
-      // unique collision, retry
-    }
-  }
-  throw new Error("邀请码生成失败");
-}
-
-async function buildProfileResponse(userId: string) {
-  const [user, credits] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        avatar: true,
-        inviteCode: true,
-        removeAiWatermark: true,
-      },
-    }),
-    prisma.userCredits.findUnique({ where: { userId } }),
-  ]);
-
-  if (!user) return null;
-
-  const inviteCode = await ensureInviteCode(userId, user.inviteCode);
-
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    phone: user.phone,
-    avatar: user.avatar,
-    inviteCode,
-    removeAiWatermark: user.removeAiWatermark,
-    credits: credits?.balance ?? 0,
-  };
-}
-
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "请先登录" }, { status: 401 });
   }
 
+  if (useDevDataStore()) {
+    const user = findDevUserById(session.user.id);
+    if (!user) {
+      return NextResponse.json(
+        { error: "用户不存在，请重新登录/注册" },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json({
+      data: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        avatar: null,
+        inviteCode: user.inviteCode,
+        removeAiWatermark: user.removeAiWatermark,
+        credits: user.credits,
+        planKey: user.planKey,
+        planExpiresAt: user.planExpiresAt,
+      },
+    });
+  }
+
   try {
-    const data = await buildProfileResponse(session.user.id);
-    if (!data) return NextResponse.json({ error: "用户不存在" }, { status: 404 });
-    return NextResponse.json({ data });
+    const { prisma } = await import("@/lib/prisma");
+    const [user, credits] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          avatar: true,
+          inviteCode: true,
+          removeAiWatermark: true,
+          planKey: true,
+          planExpiresAt: true,
+        },
+      }),
+      prisma.userCredits.findUnique({ where: { userId: session.user.id } }),
+    ]);
+    if (!user) return NextResponse.json({ error: "用户不存在" }, { status: 404 });
+
+    let inviteCode = user.inviteCode;
+    if (!inviteCode) {
+      for (let i = 0; i < 10; i++) {
+        const code = generateInviteCode();
+        try {
+          const updated = await prisma.user.update({
+            where: { id: user.id },
+            data: { inviteCode: code },
+            select: { inviteCode: true },
+          });
+          inviteCode = updated.inviteCode;
+          break;
+        } catch {
+          /* retry */
+        }
+      }
+    }
+
+    return NextResponse.json({
+      data: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        avatar: user.avatar,
+        inviteCode: inviteCode || "",
+        removeAiWatermark: user.removeAiWatermark,
+        credits: credits?.balance ?? 0,
+        planKey: user.planKey,
+        planExpiresAt: user.planExpiresAt,
+      },
+    });
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "获取资料失败";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "获取资料失败" },
+      { status: 500 }
+    );
   }
 }
 
@@ -88,28 +115,38 @@ export async function PATCH(req: NextRequest) {
 
   try {
     const body = await req.json();
+    const name =
+      typeof body.name === "string" && body.name.trim()
+        ? body.name.trim()
+        : undefined;
+    const removeAiWatermark =
+      typeof body.removeAiWatermark === "boolean"
+        ? body.removeAiWatermark
+        : undefined;
+
+    if (useDevDataStore()) {
+      const patch: { name?: string; removeAiWatermark?: boolean } = {};
+      if (name !== undefined) patch.name = name;
+      if (removeAiWatermark !== undefined) patch.removeAiWatermark = removeAiWatermark;
+      updateDevUser(session.user.id, patch);
+      return GET();
+    }
+
+    const { prisma } = await import("@/lib/prisma");
     const updates: { name?: string; removeAiWatermark?: boolean } = {};
-
-    if (typeof body.name === "string") {
-      const trimmed = body.name.trim();
-      if (trimmed) updates.name = trimmed;
-    }
-    if (typeof body.removeAiWatermark === "boolean") {
-      updates.removeAiWatermark = body.removeAiWatermark;
-    }
-
+    if (name !== undefined) updates.name = name;
+    if (removeAiWatermark !== undefined) updates.removeAiWatermark = removeAiWatermark;
     if (Object.keys(updates).length > 0) {
       await prisma.user.update({
         where: { id: session.user.id },
         data: updates,
       });
     }
-
-    const data = await buildProfileResponse(session.user.id);
-    if (!data) return NextResponse.json({ error: "用户不存在" }, { status: 404 });
-    return NextResponse.json({ data });
+    return GET();
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "更新资料失败";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "更新资料失败" },
+      { status: 500 }
+    );
   }
 }

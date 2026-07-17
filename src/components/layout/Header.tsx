@@ -84,7 +84,7 @@ export function Header() {
           {isLoggedIn ? (
             <>
               <Link
-                href="/pricing"
+                href="/pricing/topup"
                 className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-sm text-white/80 transition hover:border-[var(--brand-active)]/30"
               >
                 <Sparkles className="h-3.5 w-3.5 text-[var(--brand-active)]" />

@@ -192,7 +192,7 @@ export function UserAccountBar() {
     <>
       <div className="flex items-center gap-3">
         <Link
-          href="/pricing"
+          href="/pricing/topup"
           className={cn(
             "flex items-center gap-1.5 rounded-full border border-white/5 bg-white/5 px-3 py-1.5 text-sm transition",
             "shadow-[0_0_12px_rgba(32,240,216,0.08)] hover:border-[var(--brand-active)]/30 hover:bg-white/[0.08]"
