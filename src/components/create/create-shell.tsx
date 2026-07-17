@@ -47,8 +47,9 @@ export function CreateShell({
             )}
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-6 pb-4 pt-4">
-            {left}
+          {/* 外层只负责限高+滚动；内层自然撑开。勿把 overflow 与 flex-col 叠在同一层，否则子项会被压扁而不是溢出滚动 */}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="flex flex-col gap-6 px-6 pb-6 pt-4">{left}</div>
           </div>
 
           <div className="relative z-20 shrink-0 border-t border-white/[0.04] px-6 py-4">
