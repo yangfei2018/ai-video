@@ -18,10 +18,12 @@ export function GenerationMask({
   kind,
   progress = 0,
   className,
+  children,
 }: {
   kind: GenerationMaskKind;
   progress?: number;
   className?: string;
+  children?: React.ReactNode;
 }) {
   const pct = Math.min(99, Math.max(0, Math.round(progress)));
   const totalSec = ESTIMATE_TOTAL_SEC[kind];
@@ -124,6 +126,7 @@ export function GenerationMask({
           })}
         </div>
       </div>
+      {children}
     </div>
   );
 }

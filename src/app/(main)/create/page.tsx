@@ -823,7 +823,15 @@ export default function CreatePage() {
                           <GenerationMask
                             kind="video"
                             progress={(taskStatus?.taskId === h.id ? taskStatus?.progress : h.progress) || 0}
-                          />
+                          >
+                            <button
+                              type="button"
+                              className="pointer-events-auto absolute bottom-3 left-1/2 -translate-x-1/2 rounded-lg bg-red-500/20 px-3 py-1 text-xs text-red-300 ring-1 ring-red-500/30 hover:bg-red-500/30"
+                              onClick={(e) => { e.stopPropagation(); setDeleteOne(h); }}
+                            >
+                              停止生成
+                            </button>
+                          </GenerationMask>
                         )}
                         {h.status === "failed" && (
                           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/55 text-xs text-red-300">
