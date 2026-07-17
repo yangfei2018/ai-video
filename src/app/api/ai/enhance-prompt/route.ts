@@ -60,9 +60,8 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({
-      enhancedZh: result.promptZh,
-      // 兼容旧字段：现已改为中文单稿
-      enhanced: result.promptZh,
+      enhanced: result.prompt,
+      enhancedZh: result.promptZh || null,
       source: result.source,
       fallbackReason: result.fallbackReason,
     });
