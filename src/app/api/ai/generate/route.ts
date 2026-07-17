@@ -7,6 +7,7 @@ import { assertPublicImageUrl } from "@/lib/oss";
 import { resolveGenerationParams } from "@/lib/ai/seedance-config";
 import { resolveImageParams } from "@/lib/ai/seedream-config";
 import { enhancePrompt } from "@/lib/prompt-enhancer";
+import { translateToEnglish } from "@/lib/ai/llm-enhancer";
 import type { AIType } from "@/types";
 
 const IMAGE_TYPES = new Set<AIType>(["text2image", "image2image"]);
@@ -274,9 +275,19 @@ export async function POST(req: NextRequest) {
     const mc = models.find((m) => m.id === resolved.model) || models.find((m) => m.id === rawModel);
     if (!mc) return NextResponse.json({ error: "不支持的模型" }, { status: 400 });
 
+    // 静默翻译：中文→英文，提升 Seedance 生成质量
+    let finalPrompt = prompt;
+    if (prompt && !/^[a-zA-Z0-9\s\-_,.!?;:'"()\[\]{}\n\r]+$/.test(prompt.slice(0, 200))) {
+      const translated = await translateToEnglish(String(prompt).trim(), {
+        aspectRatio: resolved.aspectRatio,
+        duration: resolved.duration,
+      });
+      if (translated) finalPrompt = translated;
+    }
+
     const inputConfig = {
       model: resolved.model,
-      prompt,
+      prompt: finalPrompt,
       imageUrl,
       duration: resolved.duration,
       aspectRatio: resolved.aspectRatio,

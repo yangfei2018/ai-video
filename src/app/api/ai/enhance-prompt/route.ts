@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { enhancePromptSmart, syncChineseStoryboardToEnglish } from "@/lib/ai/llm-enhancer";
+import { enhancePromptSmart, translateToEnglish } from "@/lib/ai/llm-enhancer";
 
 /**
  * mode=enhance（默认）：中文润色稿（覆盖输入框）
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       if (!chineseScript?.trim()) {
         return NextResponse.json({ error: "缺少中文脚本" }, { status: 400 });
       }
-      const english = await syncChineseStoryboardToEnglish(chineseScript, {
+      const english = await translateToEnglish(chineseScript, {
         aspectRatio,
         duration: durationNum,
       });
@@ -61,7 +61,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       enhanced: result.prompt,
-      enhancedZh: result.promptZh || null,
       source: result.source,
       fallbackReason: result.fallbackReason,
     });

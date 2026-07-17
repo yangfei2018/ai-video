@@ -91,12 +91,8 @@ export default function CreatePage() {
   const [enhancing, setEnhancing] = useState(false);
   const [enhanceStep, setEnhanceStep] = useState(0);
   const [enhanceElapsed, setEnhanceElapsed] = useState(0);
-  /** 已润色：中文稿写回输入框，英文稿保留用于投稿 */
+  /** 已润色：中文稿写回输入框 */
   const [polished, setPolished] = useState(false);
-  /** 英文投稿稿（润色时 LLM 产出），未润色则为 null */
-  const [englishDraft, setEnglishDraft] = useState<string | null>(null);
-  /** 润色前原文，用于撤销 */
-  const [promptBeforePolish, setPromptBeforePolish] = useState<string | null>(null);
   const [enhanceSource, setEnhanceSource] = useState<string | null>(null);
   const [enhanceAbort, setEnhanceAbort] = useState<AbortController | null>(null);
   const [template, setTemplate] = useState<TemplateInfo | null>(null);
@@ -164,17 +160,7 @@ export default function CreatePage() {
 
   const clearPolish = () => {
     setPolished(false);
-    setEnglishDraft(null);
-    setPromptBeforePolish(null);
     setEnhanceSource(null);
-  };
-
-  const undoPolish = () => {
-    if (promptBeforePolish == null) return;
-    setPrompt(promptBeforePolish);
-    setCharCount(promptBeforePolish.length);
-    clearPolish();
-    toast.success("已恢复润色前的描述");
   };
 
   const uploadImage = async (file: File) => {
@@ -236,19 +222,13 @@ export default function CreatePage() {
         toast.error(data.error || "润色失败");
         return;
       }
-      const zh = String(data.enhancedZh || "").trim();
-      const en = String(data.enhanced || "").trim();
-      if (!zh && !en) {
+      const result = String(data.enhanced || "").trim();
+      if (!result) {
         toast.error("润色结果为空");
         return;
       }
-      // 首次润色保留原文，便于撤销
-      setPromptBeforePolish((prev) => prev ?? prompt);
-      // 中文写回输入框；英文保留用于投稿
-      const displayText = zh || en;
-      setPrompt(displayText.slice(0, PROMPT_MAX));
-      setCharCount(Math.min(displayText.length, PROMPT_MAX));
-      setEnglishDraft(en || null);
+      setPrompt(result.slice(0, PROMPT_MAX));
+      setCharCount(Math.min(result.length, PROMPT_MAX));
       setPolished(true);
       setEnhanceSource(data.source);
       setEnhanceStep(ENHANCE_STEPS.length - 1);
@@ -265,20 +245,14 @@ export default function CreatePage() {
     }
   };
 
-  /** 已润色：优先用 LLM 产出的英文稿投稿；未润色：原文走规则包装 */
+  /** 润色后中文直投，后台静默翻译成英文投稿 */
   const resolveEnglishForSubmit = async (): Promise<{ prompt: string; skipEnhance: boolean } | null> => {
     if (!prompt.trim()) {
       toast.error("请输入视频描述");
       return null;
     }
-    if (polished && englishDraft) {
-      // 有英文稿直接用，效果最好
-      return { prompt: englishDraft, skipEnhance: true };
-    }
-    if (polished) {
-      // 已润色但无英文稿（比如降级规则引擎），中文直投
-      return { prompt: prompt.trim(), skipEnhance: true };
-    }
+    // 润色后 skipEnhance=true 避免二次规则包装；generate API 会静默翻译
+    if (polished) return { prompt: prompt.trim(), skipEnhance: true };
     return { prompt: prompt.trim(), skipEnhance: false };
   };
 
@@ -634,15 +608,6 @@ export default function CreatePage() {
                   )}
                 </div>
                 <div className="flex items-center gap-3">
-                  {polished && promptBeforePolish != null && (
-                    <button
-                      type="button"
-                      onClick={undoPolish}
-                      className="text-xs text-[#b0b4ba] hover:text-[#edeef0]"
-                    >
-                      撤销润色
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={() => {
