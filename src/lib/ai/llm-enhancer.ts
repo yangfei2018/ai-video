@@ -85,8 +85,8 @@ export async function enhancePromptSmart(
         {
           temperature: storyboard ? 0.25 : 0.5,
           maxTokens,
-          // 轻量润色目标几十秒；给 75s 高峰余量，超时则原样返回
-          timeoutMs: 75_000,
+          // 豆包模型实测 1-3 分钟，给足余量避免超时
+          timeoutMs: 180_000,
           retries: 0,
         }
       );

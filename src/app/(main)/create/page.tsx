@@ -40,7 +40,7 @@ const suggestions = [
 ];
 
 /** 轻量润色进度（目标几十秒，对齐沃创） */
-const ENHANCE_ETA_MS = 45_000;
+const ENHANCE_ETA_MS = 120_000; // 豆包实际耗时 1-3 分钟
 const ENHANCE_STEPS = [
   { label: "读取原文结构", atMs: 0 },
   { label: "通顺语句", atMs: 8_000 },
