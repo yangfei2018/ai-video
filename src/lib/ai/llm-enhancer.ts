@@ -4,7 +4,7 @@
  * 对齐常见电商工具（如沃创）：轻度润色，保留原结构/英文口播/约束条件，
  * 不做「导演重写」。输出短 → 通常几十秒内完成。
  *
- * 英文投稿：生成链路内静默翻译（translateToEnglish）。
+ * 生成投稿已改为原文直投；translateToEnglish 仅保留给可选 sync 接口。
  */
 import { chatComplete, isLLMConfigured } from "./llm";
 import type { EnhancePromptOptions } from "@/lib/prompt-enhancer";

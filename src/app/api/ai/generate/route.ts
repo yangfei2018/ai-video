@@ -6,8 +6,6 @@ import { getAvailableModels } from "@/lib/ai/gateway";
 import { assertPublicImageUrl } from "@/lib/oss";
 import { resolveGenerationParams } from "@/lib/ai/seedance-config";
 import { resolveImageParams } from "@/lib/ai/seedream-config";
-import { enhancePrompt } from "@/lib/prompt-enhancer";
-import { translateToEnglish } from "@/lib/ai/llm-enhancer";
 import type { AIType } from "@/types";
 
 const IMAGE_TYPES = new Set<AIType>(["text2image", "image2image"]);
@@ -141,10 +139,6 @@ export async function POST(req: NextRequest) {
       aspectRatio,
       resolution,
       videoMode,
-      category,
-      hook,
-      scriptSkeleton,
-      skipEnhance,
       size,
       n,
     } = body;
@@ -249,43 +243,12 @@ export async function POST(req: NextRequest) {
       aspectRatio,
     });
 
-    let effectiveSkeleton: string | undefined = scriptSkeleton;
-    if (!effectiveSkeleton && templateId) {
-      const tpl = await prisma.template.findFirst({ where: { id: templateId, isActive: true } });
-      const tplConfig = (tpl?.config || {}) as Record<string, unknown>;
-      if (typeof tplConfig.scriptSkeleton === "string") effectiveSkeleton = tplConfig.scriptSkeleton;
-    }
-
-    // LLM 分镜只走 /api/ai/enhance-prompt；此处生成请求不再同步调用大模型，
-    // 避免「一点生成就卡住数分钟」。无预生成脚本时仅用轻量规则引擎包装。
-    const prompt = rawPrompt
-      ? Boolean(skipEnhance)
-        ? String(rawPrompt).trim()
-        : enhancePrompt(String(rawPrompt).trim(), {
-            aspectRatio: resolved.aspectRatio,
-            duration: resolved.duration,
-            resolution: resolved.resolution,
-            category,
-            hook,
-            scriptSkeleton: effectiveSkeleton,
-          })
-      : rawPrompt;
+    // 投稿保留用户原文（中/英均可），不再静默英译，也不再套英文规则模板
+    const finalPrompt = rawPrompt ? String(rawPrompt).trim() : rawPrompt;
 
     const models = getAvailableModels(["text2video", "image2video"]);
     const mc = models.find((m) => m.id === resolved.model) || models.find((m) => m.id === rawModel);
     if (!mc) return NextResponse.json({ error: "不支持的模型" }, { status: 400 });
-
-    // 静默翻译：检测原始输入是否含中文，含则翻译成英文投稿
-    let finalPrompt = prompt;
-    const rawText = String(rawPrompt || "").trim();
-    const looksChinese = rawText && /[一-鿿]/.test(rawText);
-    if (prompt && looksChinese) {
-      const translated = await translateToEnglish(String(prompt).trim(), {
-        aspectRatio: resolved.aspectRatio,
-        duration: resolved.duration,
-      });
-      if (translated) finalPrompt = translated;
-    }
 
     const inputConfig = {
       model: resolved.model,

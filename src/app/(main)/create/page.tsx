@@ -259,15 +259,13 @@ export default function CreatePage() {
     }
   };
 
-  /** 润色后中文直投，后台静默翻译成英文投稿 */
-  const resolveEnglishForSubmit = async (): Promise<{ prompt: string; skipEnhance: boolean } | null> => {
+  /** 原文直投（不再英译）；已润色时跳过服务端规则包装 */
+  const resolvePromptForSubmit = (): { prompt: string; skipEnhance: boolean } | null => {
     if (!prompt.trim()) {
       toast.error("请输入视频描述");
       return null;
     }
-    // 润色后 skipEnhance=true 避免二次规则包装；generate API 会静默翻译
-    if (polished) return { prompt: prompt.trim(), skipEnhance: true };
-    return { prompt: prompt.trim(), skipEnhance: false };
+    return { prompt: prompt.trim(), skipEnhance: polished };
   };
 
   const handleGenerate = async () => {
@@ -290,7 +288,7 @@ export default function CreatePage() {
       }
     }
 
-    const resolved = await resolveEnglishForSubmit();
+    const resolved = resolvePromptForSubmit();
     if (!resolved) return;
 
     setGenerating(true);
@@ -326,7 +324,6 @@ export default function CreatePage() {
           model: selectedModel,
           createdAt: new Date().toISOString(),
           progress: 0,
-          // 展示用户当前输入框文案（中文），不是投稿英文
           inputConfig: {
             prompt: prompt.trim(),
             aspectRatio,
@@ -550,7 +547,7 @@ export default function CreatePage() {
               })}
             </ul>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              完成后会直接覆盖上方输入框；点「生成」时再自动译成英文投稿。
+              完成后会直接覆盖上方输入框；点「生成」时按原文投稿，不再英译。
             </p>
           </div>
         </div>
@@ -704,18 +701,13 @@ export default function CreatePage() {
                 </div>
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-[#b0b4ba]">
-                点「AI 润色」会用中文分镜覆盖本框；点「生成」时再自动译成英文投稿给模型。
+                点「AI 润色」会覆盖本框；点「生成」时按当前原文直接投稿（不再英译）。
               </p>
             </div>
           </>
         }
         footer={
           <div className="space-y-2">
-            {polished && !enhancing  && (
-              <p className="text-center text-[11px] text-[#b0b4ba]">
-                将先把当前中文稿译成英文，再提交生成
-              </p>
-            )}
             <CreateActionBar
               duration={duration}
               resolution={resolution}
