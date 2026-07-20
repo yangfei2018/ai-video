@@ -5,6 +5,8 @@ export interface AIGenerateInput {
   model: string;
   prompt?: string;
   imageUrl?: string;
+  /** 多图参考（Seedance 2.0，最多 9 张）；优先于单张 imageUrl */
+  imageUrls?: string[];
   duration?: number;
   aspectRatio?: string;
   resolution?: string;

@@ -2,6 +2,44 @@
 
 export const SEEDANCE_API_BASE = "https://ark.cn-beijing.volces.com/api/v3";
 
+/** Seedance 2.0 多模态参考图上限 */
+export const MAX_REFERENCE_IMAGES = 9;
+
+/** 从 inputConfig / 请求体归一化图片列表（兼容旧字段 imageUrl） */
+export function normalizeImageUrls(cfg: {
+  imageUrl?: string | null;
+  imageUrls?: unknown;
+} = {}): string[] {
+  const fromArr = Array.isArray(cfg.imageUrls)
+    ? cfg.imageUrls.filter((u): u is string => typeof u === "string" && !!u.trim())
+    : [];
+  if (fromArr.length) return fromArr.map((u) => u.trim()).slice(0, MAX_REFERENCE_IMAGES);
+  if (typeof cfg.imageUrl === "string" && cfg.imageUrl.trim()) {
+    return [cfg.imageUrl.trim()];
+  }
+  return [];
+}
+
+/**
+ * 组装 Seedance content 中的图片项。
+ * - 1 张：保持旧图生视频行为（不带 role）
+ * - 2+ 张：全部 role=reference_image（提示词用「图片1」「图片2」指代）
+ */
+export function buildSeedanceImageContent(
+  imageUrls: string[] = []
+): Array<Record<string, unknown>> {
+  const urls = normalizeImageUrls({ imageUrls }).slice(0, MAX_REFERENCE_IMAGES);
+  const multi = urls.length > 1;
+  return urls.map((url) => {
+    const item: Record<string, unknown> = {
+      type: "image_url",
+      image_url: { url },
+    };
+    if (multi) item.role = "reference_image";
+    return item;
+  });
+}
+
 export const MODEL_MAP: Record<string, string> = {
   "seedance-2.0": "doubao-seedance-2-0-260128",
   "seedance-2.0-fast": "doubao-seedance-2-0-fast-260128",

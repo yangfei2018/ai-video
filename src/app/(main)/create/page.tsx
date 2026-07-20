@@ -179,7 +179,13 @@ export default function CreatePage() {
 
   const uploadImage = async (file: File) => {
     const preview = URL.createObjectURL(file);
-    setImages((prev) => [...prev, { preview, url: null, uploading: true }]);
+    setImages((prev) => {
+      if (prev.length >= 9) {
+        URL.revokeObjectURL(preview);
+        return prev;
+      }
+      return [...prev, { preview, url: null, uploading: true }];
+    });
     try {
       const form = new FormData();
       form.append("file", file);
@@ -199,7 +205,15 @@ export default function CreatePage() {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     e.target.value = "";
-    files.forEach((f) => uploadImage(f));
+    const room = Math.max(0, 9 - images.length);
+    if (room <= 0) {
+      toast.error("参考图最多 9 张");
+      return;
+    }
+    if (files.length > room) {
+      toast.warning(`最多再传 ${room} 张，已截取前 ${room} 张`);
+    }
+    files.slice(0, room).forEach((f) => uploadImage(f));
   };
 
   const removeImage = (index: number) => {
@@ -282,14 +296,21 @@ export default function CreatePage() {
         toast.error("图片上传中，请稍候");
         return;
       }
-      if (!images[0].url) {
-        toast.error("图片上传失败，请重新上传");
+      if (images.some((img) => !img.url)) {
+        toast.error("有图片上传失败，请删除后重传");
+        return;
+      }
+      if (images.length > 1 && !selectedModel.startsWith("seedance-2")) {
+        toast.error("多图参考仅 Seedance 2.0 系列支持，请改选 2.0 或只保留一张图");
         return;
       }
     }
 
     const resolved = resolvePromptForSubmit();
     if (!resolved) return;
+
+    const imageUrls =
+      mode === "image2video" ? images.map((img) => img.url!).filter(Boolean) : [];
 
     setGenerating(true);
     setTaskStatus({ status: "pending", progress: 0 });
@@ -302,7 +323,8 @@ export default function CreatePage() {
           model: selectedModel,
           prompt: resolved.prompt || null,
           skipEnhance: resolved.skipEnhance,
-          imageUrl: mode === "image2video" ? images[0]?.url || null : null,
+          imageUrl: imageUrls[0] || null,
+          imageUrls: imageUrls.length ? imageUrls : null,
           duration: parseInt(duration),
           aspectRatio,
           resolution,
@@ -330,6 +352,8 @@ export default function CreatePage() {
             duration: parseInt(duration),
             resolution,
             model: selectedModel,
+            imageUrl: imageUrls[0],
+            imageUrls: imageUrls.length ? imageUrls : undefined,
           },
         },
         ...prev,
@@ -588,7 +612,12 @@ export default function CreatePage() {
 
             {mode === "image2video" && (
               <div>
-                <p className="mb-3 text-sm font-medium text-[#edeef0]">上传图片</p>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-[#edeef0]">上传参考图</p>
+                  <span className="text-[11px] text-[#b0b4ba]">
+                    {images.length}/9 · Seedance 2.0 支持多图
+                  </span>
+                </div>
                 {images.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
                     {images.map((img, i) => (
@@ -596,12 +625,15 @@ export default function CreatePage() {
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={img.preview}
-                          alt=""
+                          alt={`图片${i + 1}`}
                           className={cn(
                             "h-[120px] w-[120px] rounded-xl object-cover ring-1 ring-white/10",
                             img.uploading && "opacity-50"
                           )}
                         />
+                        <span className="absolute left-1.5 top-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                          图片{i + 1}
+                        </span>
                         {img.uploading && (
                           <div className="absolute inset-0 flex items-center justify-center">
                             <Loader2 className="h-5 w-5 animate-spin text-[var(--brand-active)]" />
@@ -616,16 +648,23 @@ export default function CreatePage() {
                         </button>
                       </div>
                     ))}
-                    <label className="flex h-[120px] w-[120px] cursor-pointer items-center justify-center rounded-xl border border-dashed border-white/15 text-[#b0b4ba] hover:border-white/30 hover:text-[#edeef0]">
-                      <Upload className="h-6 w-6" />
-                      <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
-                    </label>
+                    {images.length < 9 && (
+                      <label className="flex h-[120px] w-[120px] cursor-pointer items-center justify-center rounded-xl border border-dashed border-white/15 text-[#b0b4ba] hover:border-white/30 hover:text-[#edeef0]">
+                        <Upload className="h-6 w-6" />
+                        <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
+                      </label>
+                    )}
                   </div>
                 ) : (
                   <label className="flex h-[120px] w-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 text-[#b0b4ba] transition hover:border-white/30 hover:text-[#edeef0]">
                     <Upload className="h-6 w-6" />
                     <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
                   </label>
+                )}
+                {images.length > 0 && (
+                  <p className="mt-2 text-[11px] leading-relaxed text-[#b0b4ba]">
+                    提示词里用「图片1」「图片2」指代对应参考图（按上传顺序）。多图时请选 Seedance 2.0。
+                  </p>
                 )}
               </div>
             )}

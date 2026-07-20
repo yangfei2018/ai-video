@@ -2,6 +2,8 @@ import { AIGenerateInput, AIGenerateResult, AIModelAdapter } from "@/types";
 import {
   MODEL_MAP,
   SEEDANCE_API_BASE,
+  buildSeedanceImageContent,
+  normalizeImageUrls,
   resolveGenerationParams,
 } from "./seedance-config";
 
@@ -56,10 +58,9 @@ export async function submitSeedanceTask(input: AIGenerateInput & {
     aspectRatio: input.aspectRatio,
   });
 
-  const content: Array<Record<string, unknown>> = [];
-  if (input.imageUrl) {
-    content.push({ type: "image_url", image_url: { url: input.imageUrl } });
-  }
+  const content: Array<Record<string, unknown>> = [
+    ...buildSeedanceImageContent(normalizeImageUrls(input)),
+  ];
   if (input.prompt) {
     content.push({ type: "text", text: input.prompt });
   }

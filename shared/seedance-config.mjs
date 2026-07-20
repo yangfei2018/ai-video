@@ -5,6 +5,45 @@
 
 export const SEEDANCE_API_BASE = "https://ark.cn-beijing.volces.com/api/v3";
 
+/** Seedance 2.0 多模态参考图上限 */
+export const MAX_REFERENCE_IMAGES = 9;
+
+/**
+ * 从 inputConfig / 请求体归一化图片列表（兼容旧字段 imageUrl）
+ * @param {{ imageUrl?: string, imageUrls?: string[] }} cfg
+ * @returns {string[]}
+ */
+export function normalizeImageUrls(cfg = {}) {
+  const fromArr = Array.isArray(cfg.imageUrls)
+    ? cfg.imageUrls.filter((u) => typeof u === "string" && u.trim())
+    : [];
+  if (fromArr.length) return fromArr.slice(0, MAX_REFERENCE_IMAGES);
+  if (typeof cfg.imageUrl === "string" && cfg.imageUrl.trim()) {
+    return [cfg.imageUrl.trim()];
+  }
+  return [];
+}
+
+/**
+ * 组装 Seedance content 中的图片项。
+ * - 1 张：保持旧图生视频行为（不带 role）
+ * - 2+ 张：全部 role=reference_image（多模态参考，提示词用「图片1」「图片2」指代）
+ * @param {string[]} imageUrls
+ * @returns {Array<Record<string, unknown>>}
+ */
+export function buildSeedanceImageContent(imageUrls = []) {
+  const urls = normalizeImageUrls({ imageUrls }).slice(0, MAX_REFERENCE_IMAGES);
+  const multi = urls.length > 1;
+  return urls.map((url) => {
+    const item = {
+      type: "image_url",
+      image_url: { url },
+    };
+    if (multi) item.role = "reference_image";
+    return item;
+  });
+}
+
 /** 内部 ID → 火山方舟 endpoint ID */
 export const MODEL_MAP = {
   "seedance-2.0": "doubao-seedance-2-0-260128",

@@ -15,7 +15,7 @@ import fs from "fs";
 import path from "path";
 import { promisify } from "util";
 import { fileURLToPath } from "url";
-import { resolveGenerationParams, SEEDANCE_API_BASE } from "../shared/seedance-config.mjs";
+import { resolveGenerationParams, SEEDANCE_API_BASE, buildSeedanceImageContent, normalizeImageUrls } from "../shared/seedance-config.mjs";
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -187,18 +187,20 @@ const worker = new Worker(
 
     const cfg = gen.inputConfig || {};
     const resolved = resolveGenerationParams(cfg);
-    const content = [];
-    if (cfg.imageUrl) {
-      if (String(cfg.imageUrl).startsWith("data:")) {
+    const imageUrls = normalizeImageUrls(cfg);
+    for (const url of imageUrls) {
+      if (String(url).startsWith("data:")) {
         throw new Error("不支持 data URL，请上传公网可访问图片");
       }
-      content.push({ type: "image_url", image_url: { url: cfg.imageUrl } });
     }
+    const content = [
+      ...buildSeedanceImageContent(imageUrls),
+    ];
     if (cfg.prompt) content.push({ type: "text", text: cfg.prompt });
 
     try {
       console.log(
-        `[Worker] 模型: ${resolved.endpointId} | mode: ${resolved.videoMode} | ${resolved.duration}s | ${resolved.resolution} | ${resolved.aspectRatio}`
+        `[Worker] 模型: ${resolved.endpointId} | mode: ${resolved.videoMode} | ${resolved.duration}s | ${resolved.resolution} | ${resolved.aspectRatio} | images: ${imageUrls.length}`
       );
       console.log(`[Worker] Prompt: ${(cfg.prompt || "(仅图片)").slice(0, 500)}`);
 

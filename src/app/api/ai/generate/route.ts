@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { imageQueue, videoQueue } from "@/lib/queue";
 import { getAvailableModels } from "@/lib/ai/gateway";
 import { assertPublicImageUrl } from "@/lib/oss";
-import { resolveGenerationParams } from "@/lib/ai/seedance-config";
+import { resolveGenerationParams, MAX_REFERENCE_IMAGES, normalizeImageUrls } from "@/lib/ai/seedance-config";
 import { resolveImageParams } from "@/lib/ai/seedream-config";
 import type { AIType } from "@/types";
 
@@ -134,6 +134,7 @@ export async function POST(req: NextRequest) {
       model: rawModel,
       prompt: rawPrompt,
       imageUrl,
+      imageUrls: rawImageUrls,
       templateId,
       duration,
       aspectRatio,
@@ -224,9 +225,19 @@ export async function POST(req: NextRequest) {
     }
 
     // ── 视频分支（原逻辑） ──
+    const videoImageUrls = normalizeImageUrls({ imageUrl, imageUrls: rawImageUrls });
     if (type === "image2video") {
+      if (videoImageUrls.length === 0) {
+        return NextResponse.json({ error: "请上传素材图片" }, { status: 400 });
+      }
+      if (videoImageUrls.length > MAX_REFERENCE_IMAGES) {
+        return NextResponse.json(
+          { error: `参考图最多 ${MAX_REFERENCE_IMAGES} 张` },
+          { status: 400 }
+        );
+      }
       try {
-        assertPublicImageUrl(imageUrl);
+        for (const url of videoImageUrls) assertPublicImageUrl(url);
       } catch (e: unknown) {
         return NextResponse.json(
           { error: e instanceof Error ? e.message : "图片地址无效" },
@@ -243,6 +254,13 @@ export async function POST(req: NextRequest) {
       aspectRatio,
     });
 
+    if (videoImageUrls.length > 1 && !resolved.model.startsWith("seedance-2")) {
+      return NextResponse.json(
+        { error: "多图参考仅 Seedance 2.0 系列支持，请改选 2.0 或只上传一张图" },
+        { status: 400 }
+      );
+    }
+
     // 投稿保留用户原文（中/英均可），不再静默英译，也不再套英文规则模板
     const finalPrompt = rawPrompt ? String(rawPrompt).trim() : rawPrompt;
 
@@ -253,7 +271,9 @@ export async function POST(req: NextRequest) {
     const inputConfig = {
       model: resolved.model,
       prompt: finalPrompt,
-      imageUrl,
+      // 兼容旧字段：首图仍写 imageUrl；全量写入 imageUrls
+      imageUrl: videoImageUrls[0] || imageUrl || undefined,
+      imageUrls: videoImageUrls.length ? videoImageUrls : undefined,
       duration: resolved.duration,
       aspectRatio: resolved.aspectRatio,
       resolution: resolved.resolution,

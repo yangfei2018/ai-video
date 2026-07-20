@@ -16,6 +16,8 @@
   → POST /api/ai/enhance-prompt（可选：AI 润色，中文轻改，覆盖输入框）
   → POST /api/ai/generate
        · 视频：原文直投 Seedance（不再静默英译、不再套英文规则模板）
+       · 图生视频：可传多张参考图 imageUrls（最多 9；2+ 张时 role=reference_image）
+         提示词用「图片1」「图片2」指代；多图仅 Seedance 2.0
        · 图片：原文直投 Seedream / GPT Image
   → Prisma AIGeneration + BullMQ
   → worker/video-worker.mjs 或 worker/image-worker.mjs
@@ -99,6 +101,7 @@ npm run lint   # 若环境可用
 | 文档 | 何时读 |
 |------|--------|
 | [docs/architecture.md](docs/architecture.md) | 改生成/队列/Worker |
+| [docs/wocreate-ecommerce-template-analysis.md](docs/wocreate-ecommerce-template-analysis.md) | 沃创电商模板原理与实现建议（分析稿） |
 | [docs/image-generation.md](docs/image-generation.md) | 改图片模块 |
 | [docs/billing-deploy.md](docs/billing-deploy.md) | 线上计费/个人中心部署 |
 | [docs/payment-integration-guide.md](docs/payment-integration-guide.md) | 真实支付 |
