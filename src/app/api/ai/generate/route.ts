@@ -6,6 +6,7 @@ import { getAvailableModels } from "@/lib/ai/gateway";
 import { assertPublicImageUrl } from "@/lib/oss";
 import { resolveGenerationParams, MAX_REFERENCE_IMAGES, normalizeImageUrls } from "@/lib/ai/seedance-config";
 import { resolveImageParams } from "@/lib/ai/seedream-config";
+import { calcVideoCredits, normalizeVideoDuration, normalizeVideoResolution } from "@/lib/ai/video-credits";
 import type { AIType } from "@/types";
 
 const IMAGE_TYPES = new Set<AIType>(["text2image", "image2image"]);
@@ -249,8 +250,8 @@ export async function POST(req: NextRequest) {
     const resolved = resolveGenerationParams({
       model: rawModel,
       videoMode,
-      duration,
-      resolution,
+      duration: normalizeVideoDuration(duration),
+      resolution: normalizeVideoResolution(resolution),
       aspectRatio,
     });
 
@@ -268,6 +269,12 @@ export async function POST(req: NextRequest) {
     const mc = models.find((m) => m.id === resolved.model) || models.find((m) => m.id === rawModel);
     if (!mc) return NextResponse.json({ error: "不支持的模型" }, { status: 400 });
 
+    const creditsCost = calcVideoCredits({
+      model: resolved.model,
+      resolution: resolved.resolution,
+      duration: resolved.duration,
+    });
+
     const inputConfig = {
       model: resolved.model,
       prompt: finalPrompt,
@@ -276,9 +283,10 @@ export async function POST(req: NextRequest) {
       imageUrls: videoImageUrls.length ? videoImageUrls : undefined,
       duration: resolved.duration,
       aspectRatio: resolved.aspectRatio,
-      resolution: resolved.resolution,
+      resolution: normalizeVideoResolution(resolved.resolution),
       videoMode: resolved.videoMode,
       watermark,
+      creditsCost,
     };
 
     const result = await createAndEnqueue({
@@ -287,7 +295,7 @@ export async function POST(req: NextRequest) {
       type,
       modelId: resolved.model,
       inputConfig,
-      creditsCost: mc.creditsPerTask,
+      creditsCost,
       isAdmin: Boolean(isAdmin),
       mcName: mc.name,
     });

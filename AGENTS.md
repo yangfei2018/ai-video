@@ -16,6 +16,8 @@
   → POST /api/ai/enhance-prompt（可选：AI 润色，中文轻改，覆盖输入框）
   → POST /api/ai/generate
        · 视频：原文直投 Seedance（不再静默英译、不再套英文规则模板）
+       · 积分：calcVideoCredits(model, resolution, duration) — 2.0 按时长×分辨率；Fast×0.7 / Mini×0.5；无 4K
+       · 默认：15s · 480P · 9:16
        · 图生视频：可传多张参考图 imageUrls（最多 9；2+ 张时 role=reference_image）
          提示词用「图片1」「图片2」指代；多图仅 Seedance 2.0
        · 图片：原文直投 Seedream / GPT Image

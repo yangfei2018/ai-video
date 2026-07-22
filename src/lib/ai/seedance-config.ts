@@ -58,7 +58,7 @@ export const VIDEO_MODE_PRESETS: Record<
   { resolutionBias: string | null; preferModel?: string }
 > = {
   standard: { resolutionBias: null },
-  pro: { resolutionBias: "4K", preferModel: "seedance-2.0" },
+  pro: { resolutionBias: "1080P", preferModel: "seedance-2.0" },
   fast: { resolutionBias: "720P", preferModel: "seedance-2.0-fast" },
 };
 
@@ -104,7 +104,11 @@ export function resolveGenerationParams(cfg: GenerationParamsInput = {}): Resolv
     resolution = preset.resolutionBias;
   }
   if (!resolution) {
-    resolution = isSeedance2 ? "4K" : "1080P";
+    resolution = isSeedance2 ? "480P" : "1080P";
+  }
+  // 已下线 4K：落到 1080P
+  if (String(resolution).toUpperCase() === "4K") {
+    resolution = "1080P";
   }
 
   return {

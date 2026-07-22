@@ -5,7 +5,7 @@ import { ChevronDown, Gem, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const DURATIONS = ["5", "10", "15"];
-const RESOLUTIONS = ["480P", "720P", "1080P", "4K"];
+const RESOLUTIONS = ["480P", "720P", "1080P"];
 const RATIOS = [
   { id: "9:16", hint: "竖屏", frame: "h-6 w-3.5" },
   { id: "16:9", hint: "横屏", frame: "h-3.5 w-6" },

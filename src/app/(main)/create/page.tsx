@@ -23,12 +23,13 @@ import { CreateActionBar } from "@/components/create/video-params-popover";
 import { ModelPicker } from "@/components/create/model-picker";
 import { CreateShell, CreateTypeTabs } from "@/components/create/create-shell";
 import { GenerationMask } from "@/components/create/generation-mask";
+import { calcVideoCredits, VIDEO_DEFAULTS } from "@/lib/ai/video-credits";
 
-/** 仅展示 Seedance 2.0 系列 */
+/** 仅展示 Seedance 2.0 系列；积分随时长/分辨率动态计算 */
 const models = [
-  { id: "seedance-2.0", name: "Seedance 2.0", credits: 15, desc: "最新旗舰 · 多模态音视频 · 推荐", icon: "video" as const },
-  { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", credits: 12, desc: "加速版 · 快至30秒", icon: "video" as const },
-  { id: "seedance-2.0-mini", name: "Seedance 2.0 Mini", credits: 8, desc: "轻量版 · 极致性价比", icon: "video" as const },
+  { id: "seedance-2.0", name: "Seedance 2.0", desc: "最新旗舰 · 多模态音视频 · 推荐", icon: "video" as const },
+  { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", desc: "加速版 · 约旗舰7折", icon: "video" as const },
+  { id: "seedance-2.0-mini", name: "Seedance 2.0 Mini", desc: "轻量版 · 约旗舰5折", icon: "video" as const },
 ];
 
 const suggestions = [
@@ -95,9 +96,9 @@ export default function CreatePage() {
   const [prompt, setPrompt] = useState("");
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [selectedModel, setSelectedModel] = useState("seedance-2.0");
-  const [duration, setDuration] = useState("10");
-  const [aspectRatio, setAspectRatio] = useState("9:16");
-  const [resolution, setResolution] = useState("1080P");
+  const [duration, setDuration] = useState(String(VIDEO_DEFAULTS.duration));
+  const [aspectRatio, setAspectRatio] = useState(VIDEO_DEFAULTS.aspectRatio);
+  const [resolution, setResolution] = useState(VIDEO_DEFAULTS.resolution);
   const [generating, setGenerating] = useState(false);
   const [taskStatus, setTaskStatus] = useState<any>(null);
   const [charCount, setCharCount] = useState(0);
@@ -120,7 +121,19 @@ export default function CreatePage() {
   const [deleteOne, setDeleteOne] = useState<HistoryItem | null>(null);
   const [deletingOne, setDeletingOne] = useState(false);
 
-  const m = models.find((x) => x.id === selectedModel);
+  const currentCredits = calcVideoCredits({
+    model: selectedModel,
+    resolution,
+    duration,
+  });
+  const modelsWithCredits = models.map((item) => ({
+    ...item,
+    credits: calcVideoCredits({
+      model: item.id,
+      resolution,
+      duration,
+    }),
+  }));
 
   const loadHistory = useCallback(async () => {
     try {
@@ -584,7 +597,7 @@ export default function CreatePage() {
           <>
             <ModelPicker
               value={selectedModel}
-              models={models}
+              models={modelsWithCredits}
               onChange={setSelectedModel}
               disabled={generating || enhancing }
             />
@@ -751,7 +764,7 @@ export default function CreatePage() {
               duration={duration}
               resolution={resolution}
               aspectRatio={aspectRatio}
-              credits={m?.credits}
+              credits={currentCredits}
               disabled={generating || enhancing}
               loadingLabel={
                 generating

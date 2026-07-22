@@ -59,7 +59,7 @@ export const MODEL_MAP = {
 /** videoMode → 分辨率 / 模型偏好覆盖 */
 export const VIDEO_MODE_PRESETS = {
   standard: { resolutionBias: null },
-  pro: { resolutionBias: "4K", preferModel: "seedance-2.0" },
+  pro: { resolutionBias: "1080P", preferModel: "seedance-2.0" },
   fast: { resolutionBias: "720P", preferModel: "seedance-2.0-fast" },
 };
 
@@ -92,7 +92,10 @@ export function resolveGenerationParams(cfg = {}) {
     resolution = preset.resolutionBias;
   }
   if (!resolution) {
-    resolution = isSeedance2 ? "4K" : "1080P";
+    resolution = isSeedance2 ? "480P" : "1080P";
+  }
+  if (String(resolution).toUpperCase() === "4K") {
+    resolution = "1080P";
   }
 
   const endpointId = MODEL_MAP[model] || MODEL_MAP["seedance-1.0-pro-fast"];

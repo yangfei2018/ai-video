@@ -6,6 +6,7 @@ import { klingAdapter } from "./kling";
 import { jimengAdapter } from "./jimeng";
 import { tongyiAdapter } from "./tongyi";
 import { seedreamCreditsPerTask } from "./seedream-config";
+import { calcVideoCredits, VIDEO_DEFAULTS } from "./video-credits";
 
 const adapters: Record<string, any> = {
   // Seedance 2.0 系列
@@ -47,17 +48,22 @@ export async function queryTaskStatus(model: string, externalTaskId: string): Pr
   return adapter.queryStatus(externalTaskId);
 }
 
+/** 列表展示用：默认参数下的参考积分；实际扣费见 calcVideoCredits */
 export function getAvailableModels(typeFilter?: AIType | AIType[]): AIModelInfo[] {
   const gptCredits = parseInt(process.env.GPT_IMAGE_CREDITS_PER_TASK || "8", 10);
+  const ref = {
+    duration: VIDEO_DEFAULTS.duration,
+    resolution: VIDEO_DEFAULTS.resolution,
+  };
   const all: AIModelInfo[] = [
-    { id: "seedance-2.0", name: "Seedance 2.0", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: 15, description: "最新旗舰 · 多模态音视频" },
-    { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: 12, description: "2.0加速版 · 快至30秒" },
-    { id: "seedance-2.0-mini", name: "Seedance 2.0 Mini", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: 8, description: "2.0轻量版 · 极致性价比" },
-    { id: "seedance-1.5-pro", name: "Seedance 1.5 Pro", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: 10, description: "支持有声视频" },
-    { id: "seedance-1.0-pro", name: "Seedance 1.0 Pro", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: 6, description: "经典旗舰 · 画质优秀" },
-    { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: 4, description: "快速生成 · 推荐" },
-    { id: "seedance-1.0-lite-t2v", name: "Seedance 1.0 Lite (文生视频)", provider: "字节跳动", types: ["text2video"], creditsPerTask: 2, description: "轻量文生视频" },
-    { id: "seedance-1.0-lite-i2v", name: "Seedance 1.0 Lite (图生视频)", provider: "字节跳动", types: ["image2video"], creditsPerTask: 2, description: "轻量图生视频" },
+    { id: "seedance-2.0", name: "Seedance 2.0", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: calcVideoCredits({ model: "seedance-2.0", ...ref }), description: "最新旗舰 · 多模态音视频" },
+    { id: "seedance-2.0-fast", name: "Seedance 2.0 Fast", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: calcVideoCredits({ model: "seedance-2.0-fast", ...ref }), description: "2.0加速版 · 约旗舰7折" },
+    { id: "seedance-2.0-mini", name: "Seedance 2.0 Mini", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: calcVideoCredits({ model: "seedance-2.0-mini", ...ref }), description: "2.0轻量版 · 约旗舰5折" },
+    { id: "seedance-1.5-pro", name: "Seedance 1.5 Pro", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: calcVideoCredits({ model: "seedance-1.5-pro" }), description: "支持有声视频" },
+    { id: "seedance-1.0-pro", name: "Seedance 1.0 Pro", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: calcVideoCredits({ model: "seedance-1.0-pro" }), description: "经典旗舰 · 画质优秀" },
+    { id: "seedance-1.0-pro-fast", name: "Seedance 1.0 Pro Fast", provider: "字节跳动", types: ["text2video", "image2video"], creditsPerTask: calcVideoCredits({ model: "seedance-1.0-pro-fast" }), description: "快速生成" },
+    { id: "seedance-1.0-lite-t2v", name: "Seedance 1.0 Lite (文生视频)", provider: "字节跳动", types: ["text2video"], creditsPerTask: calcVideoCredits({ model: "seedance-1.0-lite-t2v" }), description: "轻量文生视频" },
+    { id: "seedance-1.0-lite-i2v", name: "Seedance 1.0 Lite (图生视频)", provider: "字节跳动", types: ["image2video"], creditsPerTask: calcVideoCredits({ model: "seedance-1.0-lite-i2v" }), description: "轻量图生视频" },
     {
       id: "seedream-5.0-pro",
       name: "Seedream 5.0 Pro",
