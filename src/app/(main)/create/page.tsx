@@ -23,7 +23,7 @@ import { CreateActionBar } from "@/components/create/video-params-popover";
 import { ModelPicker } from "@/components/create/model-picker";
 import { CreateShell, CreateTypeTabs } from "@/components/create/create-shell";
 import { GenerationMask } from "@/components/create/generation-mask";
-import { calcVideoCredits, VIDEO_DEFAULTS } from "@/lib/ai/video-credits";
+import { calcVideoCredits, VIDEO_DEFAULTS, normalizeVideoResolution } from "@/lib/ai/video-credits";
 
 /** 仅展示 Seedance 2.0 系列；积分随时长/分辨率动态计算 */
 const models = [
@@ -774,7 +774,7 @@ export default function CreatePage() {
                     : null
               }
               onDurationChange={setDuration}
-              onResolutionChange={setResolution}
+              onResolutionChange={(v) => setResolution(normalizeVideoResolution(v))}
               onAspectRatioChange={setAspectRatio}
               onGenerate={handleGenerate}
             />
