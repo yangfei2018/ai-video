@@ -19,70 +19,14 @@ async function createAndEnqueue(opts: {
   modelId: string | null;
   inputConfig: Record<string, unknown>;
   creditsCost: number;
-  isAdmin: boolean;
   mcName: string;
 }) {
-  const { userId, templateId, type, modelId, inputConfig, creditsCost, isAdmin, mcName } = opts;
+  const { userId, templateId, type, modelId, inputConfig, creditsCost, mcName } = opts;
   const isImage = IMAGE_TYPES.has(type as AIType);
 
-  if (!isAdmin) {
-    const credits = await prisma.userCredits.findUnique({ where: { userId } });
-    if (!credits || credits.balance < creditsCost) {
-      return { error: NextResponse.json({ error: "积分不足" }, { status: 402 }) };
-    }
-
-    const generation = await prisma.aIGeneration.create({
-      data: {
-        userId,
-        templateId: templateId || null,
-        type,
-        modelId: modelId || null,
-        inputConfig: inputConfig as any,
-        creditsCost,
-        status: "pending",
-      },
-    });
-
-    await prisma.$transaction([
-      prisma.userCredits.update({
-        where: { userId },
-        data: { balance: { decrement: creditsCost }, totalSpent: { increment: creditsCost } },
-      }),
-      prisma.creditTransaction.create({
-        data: {
-          userId,
-          type: "spend",
-          amount: -creditsCost,
-          source: "AI-" + mcName,
-          referenceId: generation.id,
-        },
-      }),
-    ]);
-
-    const queueModel = (inputConfig.model as string) || modelId || "";
-    if (isImage) {
-      await imageQueue.add("generate-image", {
-        generationId: generation.id,
-        type,
-        model: queueModel,
-        inputConfig,
-      });
-    } else {
-      await videoQueue.add("generate-video", {
-        generationId: generation.id,
-        type,
-        model: queueModel,
-        inputConfig,
-      });
-    }
-
-    return {
-      response: NextResponse.json({
-        taskId: generation.id,
-        status: "pending",
-        creditsCost,
-      }),
-    };
+  const credits = await prisma.userCredits.findUnique({ where: { userId } });
+  if (!credits || credits.balance < creditsCost) {
+    return { error: NextResponse.json({ error: "积分不足" }, { status: 402 }) };
   }
 
   const generation = await prisma.aIGeneration.create({
@@ -92,10 +36,26 @@ async function createAndEnqueue(opts: {
       type,
       modelId: modelId || null,
       inputConfig: inputConfig as any,
-      creditsCost: 0,
+      creditsCost,
       status: "pending",
     },
   });
+
+  await prisma.$transaction([
+    prisma.userCredits.update({
+      where: { userId },
+      data: { balance: { decrement: creditsCost }, totalSpent: { increment: creditsCost } },
+    }),
+    prisma.creditTransaction.create({
+      data: {
+        userId,
+        type: "spend",
+        amount: -creditsCost,
+        source: "AI-" + mcName,
+        referenceId: generation.id,
+      },
+    }),
+  ]);
 
   const queueModel = (inputConfig.model as string) || modelId || "";
   if (isImage) {
@@ -118,8 +78,7 @@ async function createAndEnqueue(opts: {
     response: NextResponse.json({
       taskId: generation.id,
       status: "pending",
-      creditsCost: 0,
-      admin: true,
+      creditsCost,
     }),
   };
 }
@@ -149,19 +108,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "不支持的生成类型" }, { status: 400 });
     }
 
-    let isAdmin = false;
     let watermark = true;
     if (process.env.NODE_ENV === "development") {
       const { findDevUserById } = await import("@/lib/dev-store");
       const du = findDevUserById(session.user.id);
-      isAdmin = du?.role === "admin";
       watermark = !(du?.removeAiWatermark ?? false);
     } else {
       const user = await prisma.user.findUnique({
         where: { id: session.user.id },
-        select: { role: true, removeAiWatermark: true },
+        select: { removeAiWatermark: true },
       });
-      isAdmin = user?.role === "admin";
       watermark = !user?.removeAiWatermark;
     }
 
@@ -218,7 +174,6 @@ export async function POST(req: NextRequest) {
         modelId: null,
         inputConfig,
         creditsCost,
-        isAdmin: Boolean(isAdmin),
         mcName: mc.name,
       });
       if (result.error) return result.error;
