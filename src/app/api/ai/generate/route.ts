@@ -251,7 +251,6 @@ export async function POST(req: NextRequest) {
       modelId: resolved.model,
       inputConfig,
       creditsCost,
-      isAdmin: Boolean(isAdmin),
       mcName: mc.name,
     });
     if (result.error) return result.error;
