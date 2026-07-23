@@ -37,30 +37,42 @@ const PLAN_COLS = [
   {
     key: "starter",
     title: "入门体验版",
-    features: ["基础 AI 生成", "标准队列", "模板市场可用"],
+    blurb: "低门槛体验，先跑通创作链路",
+    baseFeatures: ["标准队列 · 模板可用"],
     ctaVariant: "outline" as const,
   },
   {
     key: "standard",
     title: "标准版",
-    features: ["优先队列", "高清导出", "会员充值 9 折"],
+    blurb: "日常创作主力，灵活配额",
+    baseFeatures: ["优先队列 · 会员充值 9 折"],
     ctaVariant: "brand" as const,
     popular: true,
   },
   {
     key: "pro",
     title: "专业版",
-    features: ["批量任务", "API 调用", "会员充值 8 折"],
+    blurb: "团队高产首选",
+    baseFeatures: ["批量任务 · 会员充值 8 折"],
     ctaVariant: "amber" as const,
   },
   {
     key: "enterprise",
     title: "企业定制",
-    features: ["无限额度", "私有化部署", "专属客户成功"],
+    blurb: "按需报价",
+    baseFeatures: ["无限额度", "私有化部署", "专属客户成功"],
     ctaVariant: "outline" as const,
     contact: true,
   },
 ];
+
+/** 默认成片单价（与 video-credits 一致：15s·480P·2.0） */
+const DEFAULT_VIDEO_CREDITS = 24;
+const MINI_VIDEO_CREDITS = 12;
+
+function estimateVideos(totalCredits: number, perVideo: number) {
+  return Math.floor(totalCredits / perVideo);
+}
 
 function formatYuan(fen: number) {
   return (fen / 100).toFixed(fen % 100 === 0 ? 0 : 2);
@@ -131,7 +143,7 @@ export default function PricingPlansPage() {
           选择最适合你的创作节奏
         </h2>
         <p className="mt-2 text-sm text-white/45">
-          订阅即送积分，到期可续期，未用完积分保留
+          订阅即送积分，到期可续期；条数按默认成片 24 积分估算（15s·480P·2.0），以实际扣分为准
         </p>
 
         <div className="mt-6 inline-flex rounded-full border border-white/10 bg-white/5 p-1">
@@ -176,9 +188,12 @@ export default function PricingPlansPage() {
                   推荐
                 </span>
               )}
-              <h3 className="mb-4 text-lg font-semibold text-white">
+              <h3 className="mb-1 text-lg font-semibold text-white">
                 {col.title}
               </h3>
+              {"blurb" in col && col.blurb && (
+                <p className="mb-4 text-xs text-white/40">{col.blurb}</p>
+              )}
 
               {col.contact ? (
                 <div className="mb-6">
@@ -198,9 +213,14 @@ export default function PricingPlansPage() {
                   <p className="mt-2 flex items-center gap-1 text-sm text-[var(--brand-g1)]">
                     <Sparkles className="h-3.5 w-3.5" />
                     {product.creditsAmount + (product.bonusCredits || 0)} 积分
+                    {product.bonusCredits > 0 && (
+                      <span className="text-xs text-white/40">
+                        （含赠 {product.bonusCredits}）
+                      </span>
+                    )}
                   </p>
                   <p className="mt-1 text-xs text-white/40">
-                    {durationTip(product.durationDays)}
+                    {durationTip(product.durationDays)} · 一次发放
                   </p>
                 </div>
               ) : (
@@ -208,7 +228,18 @@ export default function PricingPlansPage() {
               )}
 
               <ul className="mb-8 flex-1 space-y-2.5">
-                {col.features.map((f) => (
+                {(col.contact
+                  ? col.baseFeatures
+                  : [
+                      product
+                        ? `约 ${estimateVideos(product.creditsAmount + (product.bonusCredits || 0), DEFAULT_VIDEO_CREDITS)} 条默认成片（15s·480P·2.0）`
+                        : "默认成片条数随积分估算",
+                      product
+                        ? `Mini 约 ${estimateVideos(product.creditsAmount + (product.bonusCredits || 0), MINI_VIDEO_CREDITS)} 条`
+                        : "Mini 条数随积分估算",
+                      ...col.baseFeatures,
+                    ]
+                ).map((f) => (
                   <li
                     key={f}
                     className="flex items-start gap-2 text-sm text-white/55"
