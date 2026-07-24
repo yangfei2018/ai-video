@@ -22,7 +22,7 @@ export function normalizeImageUrls(cfg: {
 
 /**
  * 组装 Seedance content 中的图片项。
- * - 1 张：保持旧图生视频行为（不带 role）
+ * - 1 张：role=first_frame（单图锚定商品主外形）
  * - 2+ 张：全部 role=reference_image（提示词用「图片1」「图片2」指代）
  */
 export function buildSeedanceImageContent(
@@ -30,14 +30,11 @@ export function buildSeedanceImageContent(
 ): Array<Record<string, unknown>> {
   const urls = normalizeImageUrls({ imageUrls }).slice(0, MAX_REFERENCE_IMAGES);
   const multi = urls.length > 1;
-  return urls.map((url) => {
-    const item: Record<string, unknown> = {
-      type: "image_url",
-      image_url: { url },
-    };
-    if (multi) item.role = "reference_image";
-    return item;
-  });
+  return urls.map((url) => ({
+    type: "image_url",
+    image_url: { url },
+    role: multi ? "reference_image" : "first_frame",
+  }));
 }
 
 export const MODEL_MAP: Record<string, string> = {

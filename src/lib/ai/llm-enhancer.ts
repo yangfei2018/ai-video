@@ -1,27 +1,60 @@
 /**
- * LLM 电商提示词润色
+ * LLM 电商提示词润色 / 导演重写
  *
- * 对齐常见电商工具（如沃创）：轻度润色，保留原结构/英文口播/约束条件，
- * 不做「导演重写」。输出短 → 通常几十秒内完成。
+ * - enhance（默认）：轻度润色，保留原结构/英文口播/约束，不做导演重写
+ * - director：带货黄金结构重写（图片1锁定 + 0–3/3–10/10–15 + 强制约束）
  *
- * 生成投稿已改为原文直投；translateToEnglish 仅保留给可选 sync 接口。
+ * 生成投稿仍为原文直投；translateToEnglish 仅保留给可选 sync 接口。
  */
 import { chatComplete, isLLMConfigured } from "./llm";
 import type { EnhancePromptOptions } from "@/lib/prompt-enhancer";
 
+export type EnhanceMode = "enhance" | "director";
+
 export interface SmartEnhanceOptions extends EnhancePromptOptions {
   hasImage?: boolean;
+  /** enhance=轻润色；director=带货导演重写 */
+  enhanceMode?: EnhanceMode;
 }
 
 export interface SmartEnhanceResult {
   prompt: string;
   source: "llm" | "rules" | "raw";
   fallbackReason?: string;
+  enhanceMode?: EnhanceMode;
 }
 
 /** 已是分镜稿：几乎只通顺，禁止重写结构 */
 function looksLikeStoryboard(text: string): boolean {
   return /第\s*\d+|画面描述|口播|强制约束|OPENING HOOK|PRODUCT SHOWCASE/i.test(text);
+}
+
+function buildDirectorSystemPrompt(opts: SmartEnhanceOptions): string {
+  const duration = opts.duration || 15;
+  const ratio = opts.aspectRatio || "9:16";
+  return [
+    "你是 TikTok/短视频带货导演。请把用户输入重写成「一条」可直接投稿 Seedance 的中文导演稿。",
+    "这是「导演重写」档：允许重组结构，但禁止编造原文没有的卖点、功效、价格。",
+    "",
+    "必须输出以下章节（中文，不要 markdown 代码块，不要前言后语）：",
+    "【成片目标】内容类型 + 竖屏比例 + 时长义务（3秒抓停留、卖点可视化、收尾转化）",
+    "【商品主体】" +
+      (opts.hasImage
+        ? "强制写明：全片主商品以「图片1」为准（商品主外形），外形/颜色/材质/logo/包装全程一致"
+        : "写明商品名称与外观要点；若无图勿编造细节"),
+    "【创意执行】钩子类型 + 场景灯光（一句话）",
+    "【分镜导演稿】严格按秒分段：",
+    `  · 第 0–3 秒：钩子（痛点反转/视觉冲击/种草/演示择一，贴合原文）`,
+    `  · 第 3–10 秒：最多 3 个卖点，每个卖点对应可视化镜头`,
+    `  · 第 10–${duration} 秒：产品定格 + 轻微呼吸动效 + CTA 暗示（勿出价格牌）`,
+    "【强制约束】必须包含负面语义（写成正面禁令，不要单独英文 negative_prompt）：",
+    "  禁止产品变形、logo扭曲、材质失真、多余人物/道具抢镜、画面闪烁、手部畸形、画面畸变；",
+    "  禁止标题卡/贴纸字/价签/二维码；运镜优先缓慢环绕/平移/推进。",
+    "",
+    `技术画幅默认 ${ratio}，总时长约 ${duration} 秒。总长度控制在 600～1200 字。`,
+    "若原文已有英文口播，英文引号内容必须原样保留。",
+    "直接输出全文。",
+  ].join("\n");
 }
 
 function buildPolishSystemPrompt(opts: SmartEnhanceOptions, storyboard: boolean): string {
@@ -60,58 +93,78 @@ function sanitizeLLMOutput(text: string): string {
 }
 
 /**
- * 中文润色：优先 LLM 轻改；失败则原样返回（不做重写降级）。
+ * 中文润色或导演重写：优先 LLM；失败则原样返回（轻润色）或提示重试（导演档）。
  */
 export async function enhancePromptSmart(
   userInput: string,
   options: SmartEnhanceOptions = {}
 ): Promise<SmartEnhanceResult> {
   const trimmed = userInput.trim();
-  if (!trimmed) return { prompt: trimmed, source: "raw" };
-  if (options.skipEnhance) return { prompt: trimmed, source: "raw" };
+  const enhanceMode: EnhanceMode = options.enhanceMode === "director" ? "director" : "enhance";
+  if (!trimmed) return { prompt: trimmed, source: "raw", enhanceMode };
+  if (options.skipEnhance) return { prompt: trimmed, source: "raw", enhanceMode };
 
-  const storyboard = looksLikeStoryboard(trimmed);
-  // 输出与原文同量级；按字符粗估 token，避免给太大 max_tokens 鼓励注水
-  const maxTokens = Math.min(2200, Math.max(600, Math.ceil(trimmed.length * 0.9) + 200));
+  const isDirector = enhanceMode === "director";
+  const storyboard = !isDirector && looksLikeStoryboard(trimmed);
+  const maxTokens = isDirector
+    ? Math.min(2800, Math.max(900, Math.ceil(trimmed.length * 1.2) + 400))
+    : Math.min(2200, Math.max(600, Math.ceil(trimmed.length * 0.9) + 200));
 
   let fallbackReason = "未配置 ARK_API_KEY / SEEDANCE_API_KEY";
   if (isLLMConfigured()) {
     try {
+      const system = isDirector
+        ? buildDirectorSystemPrompt(options)
+        : buildPolishSystemPrompt(options, storyboard);
       const text = await chatComplete(
         [
-          { role: "system", content: buildPolishSystemPrompt(options, storyboard) },
+          { role: "system", content: system },
           { role: "user", content: trimmed },
         ],
         {
-          temperature: storyboard ? 0.25 : 0.5,
+          temperature: isDirector ? 0.45 : storyboard ? 0.25 : 0.5,
           maxTokens,
-          // 豆包模型实测 1-3 分钟，给足余量避免超时
           timeoutMs: 180_000,
           retries: 0,
         }
       );
       const zh = sanitizeLLMOutput(text);
-      if (zh.length >= 20 && zh.length <= 5000) {
-        // 分镜稿若被模型砍得过狠或注水过多，回退原文更安全
+      const maxLen = isDirector ? 6000 : 5000;
+      if (zh.length >= 20 && zh.length <= maxLen) {
         if (storyboard) {
           const ratio = zh.length / trimmed.length;
           if (ratio < 0.5 || ratio > 1.6) {
             console.warn(
               `[llm-enhancer] 润色长度异常 ratio=${ratio.toFixed(2)}，回退原文`
             );
-            return { prompt: trimmed, source: "rules", fallbackReason: "润色长度偏离过大，已保留原文" };
+            return {
+              prompt: trimmed,
+              source: "rules",
+              fallbackReason: "润色长度偏离过大，已保留原文",
+              enhanceMode,
+            };
           }
         }
-        return { prompt: zh, source: "llm" };
+        if (isDirector && optsHasWeakDirector(zh, options.hasImage)) {
+          console.warn("[llm-enhancer] 导演稿缺少关键段落，仍返回模型输出供用户改");
+        }
+        return { prompt: zh, source: "llm", enhanceMode };
       }
       fallbackReason = `LLM 输出长度异常（${zh.length} 字符）`;
     } catch (e) {
       fallbackReason = e instanceof Error ? e.message : String(e);
     }
-    console.warn("[llm-enhancer] 润色失败，回退原文:", fallbackReason);
+    console.warn("[llm-enhancer] 润色/导演重写失败，回退原文:", fallbackReason);
   }
 
-  return { prompt: trimmed, source: "rules", fallbackReason };
+  return { prompt: trimmed, source: "rules", fallbackReason, enhanceMode };
+}
+
+function optsHasWeakDirector(text: string, hasImage?: boolean): boolean {
+  const missingStructure = !/第\s*0\s*[-–—]\s*3|0-3\s*秒/.test(text);
+  const missingLock = Boolean(hasImage) && !/图片\s*1|参考图/.test(text);
+  const missingConstraint = !/强制约束|禁止/.test(text);
+  return missingStructure || missingLock || missingConstraint;
 }
 
 /**

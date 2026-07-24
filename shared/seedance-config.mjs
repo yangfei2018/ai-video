@@ -26,7 +26,7 @@ export function normalizeImageUrls(cfg = {}) {
 
 /**
  * 组装 Seedance content 中的图片项。
- * - 1 张：保持旧图生视频行为（不带 role）
+ * - 1 张：role=first_frame（单图锚定商品主外形，与方舟图生视频首帧模式一致）
  * - 2+ 张：全部 role=reference_image（多模态参考，提示词用「图片1」「图片2」指代）
  * @param {string[]} imageUrls
  * @returns {Array<Record<string, unknown>>}
@@ -38,8 +38,8 @@ export function buildSeedanceImageContent(imageUrls = []) {
     const item = {
       type: "image_url",
       image_url: { url },
+      role: multi ? "reference_image" : "first_frame",
     };
-    if (multi) item.role = "reference_image";
     return item;
   });
 }

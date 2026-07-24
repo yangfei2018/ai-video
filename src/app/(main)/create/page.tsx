@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Upload, Play, Loader2, XCircle,
   Wand2, Dices, Sparkles, X, Check,
-  Download, Trash2, CheckSquare, Square, Video, Copy,
+  Download, Trash2, CheckSquare, Square, Video, Copy, Clapperboard, LayoutTemplate,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,7 +23,47 @@ import { CreateActionBar } from "@/components/create/video-params-popover";
 import { ModelPicker } from "@/components/create/model-picker";
 import { CreateShell, CreateTypeTabs } from "@/components/create/create-shell";
 import { GenerationMask } from "@/components/create/generation-mask";
+import { EcommerceWizard } from "@/components/create/ecommerce-wizard";
 import { calcVideoCredits, VIDEO_DEFAULTS, normalizeVideoResolution } from "@/lib/ai/video-credits";
+import {
+  validatePromptForSubmit,
+  hasBlockingIssues,
+  type PromptIssue,
+} from "@/lib/ai/prompt-validator";
+import { getBoutiqueTemplate } from "@/lib/ecommerce-templates";
+import { fillPromptTemplate } from "@/lib/ai/ecommerce-director";
+
+type QualityPreset = "economy" | "test" | "final";
+
+const QUALITY_PRESETS: Record<
+  QualityPreset,
+  { label: string; hint: string; model: string; resolution: string; duration: string; aspectRatio: string }
+> = {
+  economy: {
+    label: "省积分",
+    hint: "480P · 默认测款",
+    model: "seedance-2.0",
+    resolution: "480P",
+    duration: "15",
+    aspectRatio: "9:16",
+  },
+  test: {
+    label: "快速测款",
+    hint: "Fast · 720P",
+    model: "seedance-2.0-fast",
+    resolution: "720P",
+    duration: "15",
+    aspectRatio: "9:16",
+  },
+  final: {
+    label: "高清终稿",
+    hint: "2.0 · 1080P",
+    model: "seedance-2.0",
+    resolution: "1080P",
+    duration: "15",
+    aspectRatio: "9:16",
+  },
+};
 
 /** 仅展示 Seedance 2.0 系列；积分随时长/分辨率动态计算 */
 const models = [
@@ -40,13 +80,19 @@ const suggestions = [
   { label: "轻奢项链", prompt: "S925纯银锁骨链，锆石镶嵌，精致小众设计，日常通勤百搭", icon: "💎" },
 ];
 
-/** 轻量润色进度（目标几十秒，对齐沃创） */
-const ENHANCE_ETA_MS = 120_000; // 豆包实际耗时 1-3 分钟
+/** 轻量润色 / 导演重写进度（豆包实测 1–3 分钟） */
+const ENHANCE_ETA_MS = 120_000;
 const ENHANCE_STEPS = [
   { label: "读取原文结构", atMs: 0 },
   { label: "通顺语句", atMs: 8_000 },
   { label: "保留口播与约束", atMs: 18_000 },
   { label: "写回输入框", atMs: 32_000 },
+];
+const DIRECTOR_STEPS = [
+  { label: "锁定商品主体", atMs: 0 },
+  { label: "搭建黄金三段", atMs: 10_000 },
+  { label: "写入强制约束", atMs: 22_000 },
+  { label: "写回导演稿", atMs: 36_000 },
 ];
 const PROMPT_MAX = 4000;
 
@@ -104,13 +150,18 @@ export default function CreatePage() {
   const [charCount, setCharCount] = useState(0);
 
   const [enhancing, setEnhancing] = useState(false);
+  /** polish | director — 蒙层文案区分 */
+  const [enhanceKind, setEnhanceKind] = useState<"polish" | "director">("polish");
   const [enhanceStep, setEnhanceStep] = useState(0);
   const [enhanceElapsed, setEnhanceElapsed] = useState(0);
-  /** 已润色：中文稿写回输入框 */
+  /** 已润色/导演重写/向导：中文稿写回输入框 */
   const [polished, setPolished] = useState(false);
   const [enhanceSource, setEnhanceSource] = useState<string | null>(null);
   const [enhanceAbort, setEnhanceAbort] = useState<AbortController | null>(null);
   const [template, setTemplate] = useState<TemplateInfo | null>(null);
+  const [qualityPreset, setQualityPreset] = useState<QualityPreset>("economy");
+  const [promptIssues, setPromptIssues] = useState<PromptIssue[]>([]);
+  const [wizardOpen, setWizardOpen] = useState(false);
 
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [preview, setPreview] = useState<HistoryItem | null>(null);
@@ -150,7 +201,32 @@ export default function CreatePage() {
   }, [loadHistory]);
 
   useEffect(() => {
-    const templateId = new URLSearchParams(window.location.search).get("template");
+    const params = new URLSearchParams(window.location.search);
+    const boutiqueId = params.get("boutique");
+    if (boutiqueId) {
+      const bt = getBoutiqueTemplate(boutiqueId);
+      if (bt) {
+        const filled = fillPromptTemplate(bt.promptTemplate, {
+          productName: "【请替换为商品名】",
+          sellingPoints: ["卖点一", "卖点二", "卖点三"],
+          categoryLabel: bt.categoryLabel,
+        });
+        setPrompt(filled.slice(0, PROMPT_MAX));
+        setCharCount(Math.min(filled.length, PROMPT_MAX));
+        setPolished(true);
+        setEnhanceSource("template");
+        setSelectedModel(bt.defaults.model);
+        setDuration(String(bt.defaults.duration));
+        setResolution(normalizeVideoResolution(bt.defaults.resolution));
+        setAspectRatio(bt.defaults.aspectRatio);
+        setMode("image2video");
+        setWizardOpen(true);
+        toast.success(`已载入「${bt.title}」，请填写品名卖点并上传图片1`);
+        return;
+      }
+    }
+
+    const templateId = params.get("template");
     if (!templateId) return;
     fetch(`/api/templates/${templateId}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -159,10 +235,20 @@ export default function CreatePage() {
         setTemplate({ id: data.id, title: data.title, scriptSkeleton: cfg.scriptSkeleton });
         if (cfg.duration) setDuration(String(cfg.duration));
         if (cfg.aspectRatio) setAspectRatio(cfg.aspectRatio);
-        if (data.description) {
-          setPrompt(data.description);
-          setCharCount(data.description.length);
+        if (cfg.resolution) setResolution(normalizeVideoResolution(String(cfg.resolution)));
+        if (cfg.model) setSelectedModel(String(cfg.model));
+        const skeleton = typeof cfg.promptTemplate === "string"
+          ? cfg.promptTemplate
+          : typeof cfg.scriptSkeleton === "string"
+            ? cfg.scriptSkeleton
+            : data.description;
+        if (skeleton) {
+          setPrompt(String(skeleton).slice(0, PROMPT_MAX));
+          setCharCount(Math.min(String(skeleton).length, PROMPT_MAX));
+          setPolished(true);
+          setEnhanceSource("template");
         }
+        setMode("image2video");
         toast.success(`已应用模板「${data.title}」`);
       })
       .catch(() => toast.error("模板加载失败"));
@@ -172,18 +258,37 @@ export default function CreatePage() {
     if (!enhancing) return;
     setEnhanceStep(0);
     setEnhanceElapsed(0);
+    const steps = enhanceKind === "director" ? DIRECTOR_STEPS : ENHANCE_STEPS;
     const started = Date.now();
     const tick = setInterval(() => {
       const elapsed = Date.now() - started;
       setEnhanceElapsed(elapsed);
       let step = 0;
-      for (let i = 0; i < ENHANCE_STEPS.length; i++) {
-        if (elapsed >= ENHANCE_STEPS[i].atMs) step = i;
+      for (let i = 0; i < steps.length; i++) {
+        if (elapsed >= steps[i].atMs) step = i;
       }
       setEnhanceStep(step);
     }, 1000);
     return () => clearInterval(tick);
-  }, [enhancing]);
+  }, [enhancing, enhanceKind]);
+
+  useEffect(() => {
+    const issues = validatePromptForSubmit(prompt, {
+      imageMode: mode === "image2video",
+      imageCount: images.length,
+    });
+    setPromptIssues(issues.filter((i) => i.code !== "empty"));
+  }, [prompt, mode, images.length]);
+
+  const applyQualityPreset = (key: QualityPreset) => {
+    const p = QUALITY_PRESETS[key];
+    setQualityPreset(key);
+    setSelectedModel(p.model);
+    setResolution(normalizeVideoResolution(p.resolution));
+    setDuration(p.duration);
+    setAspectRatio(p.aspectRatio);
+    toast.success(`已切换：${p.label}（${p.hint}）`);
+  };
 
   const clearPolish = () => {
     setPolished(false);
@@ -236,13 +341,14 @@ export default function CreatePage() {
     });
   };
 
-  const handleEnhance = async () => {
+  const runPromptEnhance = async (apiMode: "enhance" | "director") => {
     if (!prompt.trim()) {
       toast.error("请先输入商品描述");
       return;
     }
     const ac = new AbortController();
     setEnhanceAbort(ac);
+    setEnhanceKind(apiMode === "director" ? "director" : "polish");
     setEnhancing(true);
     try {
       const res = await fetch("/api/ai/enhance-prompt", {
@@ -250,7 +356,7 @@ export default function CreatePage() {
         headers: { "Content-Type": "application/json" },
         signal: ac.signal,
         body: JSON.stringify({
-          mode: "enhance",
+          mode: apiMode,
           prompt,
           aspectRatio,
           duration: parseInt(duration),
@@ -260,23 +366,28 @@ export default function CreatePage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || "润色失败");
+        toast.error(data.error || (apiMode === "director" ? "导演重写失败" : "润色失败"));
         return;
       }
       const result = String(data.enhanced || "").trim();
       if (!result) {
-        toast.error("润色结果为空");
+        toast.error("结果为空");
         return;
       }
       setPrompt(result.slice(0, PROMPT_MAX));
       setCharCount(Math.min(result.length, PROMPT_MAX));
       setPolished(true);
       setEnhanceSource(data.source);
-      setEnhanceStep(ENHANCE_STEPS.length - 1);
+      const steps = apiMode === "director" ? DIRECTOR_STEPS : ENHANCE_STEPS;
+      setEnhanceStep(steps.length - 1);
       if (data.source === "llm") {
-        toast.success("已润色并写回输入框，可继续修改后点生成");
+        toast.success(
+          apiMode === "director"
+            ? "已导演重写并写回输入框，可改后点生成"
+            : "已润色并写回输入框，可继续修改后点生成"
+        );
       } else {
-        toast.warning(`已用模板润色：${data.fallbackReason || "未知原因"}`);
+        toast.warning(`未改写成功，已保留原文：${data.fallbackReason || "未知原因"}`);
       }
     } catch (e: any) {
       if (e?.name !== "AbortError") toast.error("网络错误");
@@ -285,6 +396,9 @@ export default function CreatePage() {
       setEnhanceAbort(null);
     }
   };
+
+  const handleEnhance = () => runPromptEnhance("enhance");
+  const handleDirector = () => runPromptEnhance("director");
 
   /** 原文直投（不再英译）；已润色时跳过服务端规则包装 */
   const resolvePromptForSubmit = (): { prompt: string; skipEnhance: boolean } | null => {
@@ -321,6 +435,20 @@ export default function CreatePage() {
 
     const resolved = resolvePromptForSubmit();
     if (!resolved) return;
+
+    const issues = validatePromptForSubmit(resolved.prompt, {
+      imageMode: mode === "image2video",
+      imageCount: images.length,
+    });
+    setPromptIssues(issues.filter((i) => i.code !== "empty"));
+    if (hasBlockingIssues(issues)) {
+      toast.error(issues.find((i) => i.level === "error")?.message || "请先修正文案问题");
+      return;
+    }
+    const warnings = issues.filter((i) => i.level === "warning");
+    if (warnings.length) {
+      toast.warning(warnings[0].message);
+    }
 
     const imageUrls =
       mode === "image2video" ? images.map((img) => img.url!).filter(Boolean) : [];
@@ -533,17 +661,17 @@ export default function CreatePage() {
 
   return (
     <>
-      {/* AI 润色蒙层 */}
+      {/* AI 润色 / 导演重写蒙层 */}
       {enhancing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm px-4">
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-card shadow-2xl p-6">
             <div className="flex items-start justify-between mb-3">
               <div>
                 <h2 className="text-lg font-semibold bg-gradient-to-r from-[var(--brand-g1)] to-[var(--brand-g2)] bg-clip-text text-transparent">
-                  正在 AI 润色
+                  {enhanceKind === "director" ? "正在导演重写" : "正在 AI 润色"}
                 </h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  预计约 20–45 秒 · 已用时 {elapsedLabel}
+                  预计约 1–3 分钟 · 已用时 {elapsedLabel}
                 </p>
               </div>
               <button
@@ -565,7 +693,7 @@ export default function CreatePage() {
               />
             </div>
             <ul className="space-y-3 mb-4">
-              {ENHANCE_STEPS.map((item, i) => {
+              {(enhanceKind === "director" ? DIRECTOR_STEPS : ENHANCE_STEPS).map((item, i) => {
                 const done = enhanceStep > i;
                 const active = enhanceStep === i;
                 return (
@@ -584,22 +712,84 @@ export default function CreatePage() {
               })}
             </ul>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              完成后会直接覆盖上方输入框；点「生成」时按原文投稿，不再英译。
+              完成后会覆盖输入框；点「生成」时按当前原文直接投稿（不再英译）。
             </p>
           </div>
         </div>
       )}
+
+      <EcommerceWizard
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+        hasImage={mode === "image2video" && images.length > 0}
+        aspectRatio={aspectRatio}
+        duration={parseInt(duration) || 15}
+        onApply={(result) => {
+          const text = result.prompt.slice(0, PROMPT_MAX);
+          setPrompt(text);
+          setCharCount(text.length);
+          setPolished(true);
+          setEnhanceSource(result.source);
+          if (result.defaults) {
+            setSelectedModel(result.defaults.model);
+            setDuration(String(result.defaults.duration));
+            setResolution(normalizeVideoResolution(result.defaults.resolution));
+            setAspectRatio(result.defaults.aspectRatio);
+            if (result.defaults.resolution === "1080P" && result.defaults.model === "seedance-2.0") {
+              setQualityPreset("final");
+            } else if (result.defaults.model.includes("fast")) {
+              setQualityPreset("test");
+            }
+          }
+          if (mode !== "image2video") setMode("image2video");
+          toast.success("导演稿已写入输入框，上传图片1 后可生成");
+        }}
+      />
 
       <CreateShell
         active="video"
         title="视频创作"
         left={
           <>
+            <div className="flex flex-wrap gap-1.5">
+              {(Object.keys(QUALITY_PRESETS) as QualityPreset[]).map((key) => {
+                const p = QUALITY_PRESETS[key];
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    disabled={generating || enhancing}
+                    onClick={() => applyQualityPreset(key)}
+                    className={cn(
+                      "rounded-lg px-2.5 py-1.5 text-left text-[11px] transition",
+                      qualityPreset === key
+                        ? "bg-[#313436] text-white ring-1 ring-white/15"
+                        : "bg-white/5 text-[#b0b4ba] hover:bg-white/10 hover:text-[#edeef0]"
+                    )}
+                  >
+                    <span className="font-medium">{p.label}</span>
+                    <span className="ml-1.5 text-white/35">{p.hint}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             <ModelPicker
               value={selectedModel}
               models={modelsWithCredits}
-              onChange={setSelectedModel}
-              disabled={generating || enhancing }
+              onChange={(id) => {
+                setSelectedModel(id);
+                setQualityPreset(
+                  id === "seedance-2.0-fast" && resolution === "720P"
+                    ? "test"
+                    : id === "seedance-2.0" && resolution === "1080P"
+                      ? "final"
+                      : resolution === "480P"
+                        ? "economy"
+                        : qualityPreset
+                );
+              }}
+              disabled={generating || enhancing}
             />
 
             <CreateTypeTabs
@@ -674,11 +864,9 @@ export default function CreatePage() {
                     <input type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
                   </label>
                 )}
-                {images.length > 0 && (
-                  <p className="mt-2 text-[11px] leading-relaxed text-[#b0b4ba]">
-                    提示词里用「图片1」「图片2」指代对应参考图（按上传顺序）。多图时请选 Seedance 2.0。
-                  </p>
-                )}
+                <p className="mt-2 text-[11px] leading-relaxed text-[#b0b4ba]">
+                  商品白底主图请放第一张（图片1）；提示词用「图片1」「图片2」指代。单图按首帧锁定，多图请选 Seedance 2.0。
+                </p>
               </div>
             )}
 
@@ -688,11 +876,20 @@ export default function CreatePage() {
                   <p className="text-sm font-medium text-[#edeef0]">商品描述</p>
                   {polished && (
                     <span className="rounded-full bg-[var(--brand-g1)]/15 px-2 py-0.5 text-[10px] text-[var(--brand-active)]">
-                      已润色{enhanceSource === "rules" ? "·模板" : ""}
+                      已改写{enhanceSource === "rules" || enhanceSource === "template" ? "·模板" : ""}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setWizardOpen(true)}
+                    disabled={generating || enhancing}
+                    className="inline-flex items-center gap-1 text-xs text-[#b0b4ba] hover:text-[#edeef0] disabled:opacity-40"
+                  >
+                    <LayoutTemplate className="h-3.5 w-3.5" />
+                    电商向导
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -729,31 +926,68 @@ export default function CreatePage() {
                   maxLength={PROMPT_MAX}
                   className="min-h-[160px] resize-y border-0 bg-transparent px-4 py-3.5 text-sm leading-relaxed text-[#edeef0] placeholder:text-white/30 focus-visible:ring-0"
                 />
-                <div className="flex items-center justify-between gap-2 px-3 pb-3">
-                  <button
-                    type="button"
-                    onClick={handleEnhance}
-                    disabled={enhancing || generating  || !prompt.trim()}
-                    className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition",
-                      "border border-[var(--brand-g1)]/35 bg-[var(--brand-g1)]/10 text-[var(--brand-active)]",
-                      "hover:bg-[var(--brand-g1)]/18 disabled:pointer-events-none disabled:opacity-40"
-                    )}
-                  >
-                    {enhancing ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Wand2 className="h-3.5 w-3.5" />
-                    )}
-                    {enhancing ? "润色中…" : "AI 润色"}
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleEnhance}
+                      disabled={enhancing || generating || !prompt.trim()}
+                      className={cn(
+                        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition",
+                        "border border-[var(--brand-g1)]/35 bg-[var(--brand-g1)]/10 text-[var(--brand-active)]",
+                        "hover:bg-[var(--brand-g1)]/18 disabled:pointer-events-none disabled:opacity-40"
+                      )}
+                    >
+                      {enhancing && enhanceKind === "polish" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Wand2 className="h-3.5 w-3.5" />
+                      )}
+                      {enhancing && enhanceKind === "polish" ? "润色中…" : "AI 润色"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDirector}
+                      disabled={enhancing || generating || !prompt.trim()}
+                      className={cn(
+                        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition",
+                        "border border-white/15 bg-white/5 text-[#edeef0]",
+                        "hover:bg-white/10 disabled:pointer-events-none disabled:opacity-40"
+                      )}
+                    >
+                      {enhancing && enhanceKind === "director" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Clapperboard className="h-3.5 w-3.5" />
+                      )}
+                      {enhancing && enhanceKind === "director" ? "重写中…" : "导演重写"}
+                    </button>
+                  </div>
                   <span className="text-[11px] tabular-nums text-white/25">
                     {charCount}/{PROMPT_MAX}
                   </span>
                 </div>
               </div>
+              {promptIssues.length > 0 && (
+                <ul className="mt-2 space-y-1">
+                  {promptIssues.slice(0, 3).map((issue) => (
+                    <li
+                      key={issue.code}
+                      className={cn(
+                        "text-[11px] leading-relaxed",
+                        issue.level === "error" && "text-red-400",
+                        issue.level === "warning" && "text-amber-200/90",
+                        issue.level === "info" && "text-[#b0b4ba]"
+                      )}
+                    >
+                      {issue.level === "error" ? "· " : "· "}
+                      {issue.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <p className="mt-2 text-[11px] leading-relaxed text-[#b0b4ba]">
-                点「AI 润色」会覆盖本框；点「生成」时按当前原文直接投稿（不再英译）。
+                「AI 润色」轻改通顺；「导演重写」按带货黄金三段重组（含图片1锁定与强制约束）。生成时按原文直投。
               </p>
             </div>
           </>

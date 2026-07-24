@@ -7,6 +7,7 @@ import { Play, Search, TrendingUp, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { BOUTIQUE_TEMPLATES } from "@/lib/ecommerce-templates";
 
 interface TemplateItem {
   id: string;
@@ -17,6 +18,22 @@ interface TemplateItem {
   usageCount: number;
   config: { type?: string } & Record<string, unknown>;
   category?: { name: string; slug: string } | null;
+  /** 静态精品模板：跳创作页带 boutique 参数 */
+  boutiqueHref?: string;
+}
+
+function boutiqueAsItems(): TemplateItem[] {
+  return BOUTIQUE_TEMPLATES.map((t) => ({
+    id: t.id,
+    title: t.title,
+    description: t.description,
+    tags: t.tags,
+    thumbnailUrl: null,
+    usageCount: 12000,
+    config: { type: t.videoType, boutiqueId: t.id },
+    category: { name: t.categoryLabel, slug: `ecom-${t.category}` },
+    boutiqueHref: `/create?boutique=${encodeURIComponent(t.id)}`,
+  }));
 }
 
 const gradients = [
@@ -33,9 +50,24 @@ export default function TemplatesPage() {
 
   useEffect(() => {
     fetch("/api/templates?pageSize=100")
-      .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then(({ data }) => setTemplates(data || []))
-      .catch(() => setTemplates([]))
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then(({ data }) => {
+        const fromDb: TemplateItem[] = data || [];
+        // DB 为空时展示静态精品模板；有数据时仍在顶部合并 boutique 冷启动条目（按 id 去重）
+        const boutique = boutiqueAsItems();
+        const ids = new Set(fromDb.map((t) => t.id));
+        const boutiqueIds = new Set(
+          fromDb
+            .map((t) => t.config?.boutiqueId)
+            .filter(Boolean)
+            .map(String)
+        );
+        const extras = boutique.filter(
+          (b) => !ids.has(b.id) && !boutiqueIds.has(b.id)
+        );
+        setTemplates([...extras, ...fromDb]);
+      })
+      .catch(() => setTemplates(boutiqueAsItems()))
       .finally(() => setLoading(false));
   }, []);
 
@@ -74,27 +106,41 @@ export default function TemplatesPage() {
           <div className="flex items-center justify-center py-24"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-24 text-muted-foreground text-sm">
-            暂无模板{templates.length === 0 && "（请先运行 npx tsx scripts/seed.ts 导入种子数据）"}
+            暂无模板（可运行 npx tsx scripts/seed-ecommerce-templates.ts 导入精品模板）
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {filtered.map((t,i)=>(<motion.div key={t.id} initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:Math.min(i*0.03,0.3)}}>
-              <Link href={`/templates/${t.id}`}><div className="group rounded-xl border bg-card overflow-hidden hover:shadow-lg hover:-translate-y-1 transition-all">
-                <div className={`relative aspect-video bg-gradient-to-br ${gradients[i % gradients.length]} flex items-center justify-center overflow-hidden`}>
-                  {t.thumbnailUrl && <img src={t.thumbnailUrl} alt={t.title} className="absolute inset-0 w-full h-full object-cover" />}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30"><div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90"><Play className="h-5 w-5 fill-foreground ml-0.5"/></div></div>
-                  {!t.thumbnailUrl && <span className="text-2xl font-bold text-white/60">{(t.category?.name || t.title).slice(0,2)}</span>}
-                </div>
-                <div className="p-4">
-                  <div className="flex items-center gap-1.5 mb-2">
-                    {t.config?.type && <Badge variant="secondary" className="text-xs">{String(t.config.type)}</Badge>}
-                    {t.category && <Badge variant="outline" className="text-xs">{t.category.name}</Badge>}
+            {filtered.map((t, i) => (
+              <motion.div key={t.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3) }}>
+                <Link href={t.boutiqueHref || `/templates/${t.id}`}>
+                  <div className="group rounded-xl border bg-card overflow-hidden hover:shadow-lg hover:-translate-y-1 transition-all">
+                    <div className={`relative aspect-video bg-gradient-to-br ${gradients[i % gradients.length]} flex items-center justify-center overflow-hidden`}>
+                      {t.thumbnailUrl && <img src={t.thumbnailUrl} alt={t.title} className="absolute inset-0 w-full h-full object-cover" />}
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90">
+                          <Play className="h-5 w-5 fill-foreground ml-0.5" />
+                        </div>
+                      </div>
+                      {!t.thumbnailUrl && (
+                        <span className="text-2xl font-bold text-white/60">
+                          {(t.category?.name || t.title).slice(0, 2)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <div className="flex items-center gap-1.5 mb-2">
+                        {t.config?.type && <Badge variant="secondary" className="text-xs">{String(t.config.type)}</Badge>}
+                        {t.category && <Badge variant="outline" className="text-xs">{t.category.name}</Badge>}
+                      </div>
+                      <h3 className="font-medium text-sm mb-2">{t.title}</h3>
+                      <div className="text-xs text-muted-foreground">
+                        {t.boutiqueHref ? "一键填入创作页" : `${(t.usageCount / 10000).toFixed(1)}万次使用`}
+                      </div>
+                    </div>
                   </div>
-                  <h3 className="font-medium text-sm mb-2">{t.title}</h3>
-                  <div className="text-xs text-muted-foreground">{(t.usageCount / 10000).toFixed(1)}万次使用</div>
-                </div>
-              </div></Link>
-            </motion.div>))}
+                </Link>
+              </motion.div>
+            ))}
           </div>
         )}
       </div>
