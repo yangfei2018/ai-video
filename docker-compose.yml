@@ -1,6 +1,14 @@
-# 可选：仅当你需要本地真实 PostgreSQL / Redis 时使用
-# 本地日常开发默认走内存，无需 Docker。
+# AI Video Studio — 一键本地部署
+# 启动:  docker compose up -d
+# 停止:  docker compose down
+# 重置:  docker compose down -v  （清空数据库+上传文件）
+#
+# 首次启动自动完成：建表 → 种子商品 → 启动 3 个服务
+# 打开 http://localhost:3000
+
 services:
+  # ========== 基础设施 ==========
+
   postgres:
     image: postgres:16-alpine
     container_name: ai-video-postgres
@@ -12,7 +20,12 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - ai_video_pg:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_video"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   redis:
     image: redis:7-alpine
@@ -20,6 +33,85 @@ services:
     restart: unless-stopped
     ports:
       - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ========== 应用服务 ==========
+
+  app:
+    build: .
+    container_name: ai-video-app
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      # Docker 内部用服务名代替 localhost
+      - DATABASE_URL=postgresql://ai_video:ai_video@postgres:5432/ai_video
+      - REDIS_URL=redis://redis:6379
+      - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:3000}
+      - PORT=3000
+      - RUN_SEED=true
+    volumes:
+      - uploads:/app/public/uploads
+      - videos:/app/public/videos
+      - images:/app/public/images
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["node", "node_modules/.bin/next", "start"]
+
+  video-worker:
+    build: .
+    container_name: ai-video-worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql://ai_video:ai_video@postgres:5432/ai_video
+      - REDIS_URL=redis://redis:6379
+      - RUN_SEED=false
+    volumes:
+      - uploads:/app/public/uploads
+      - videos:/app/public/videos
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["node", "worker/video-worker.mjs"]
+
+  image-worker:
+    build: .
+    container_name: ai-video-image-worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql://ai_video:ai_video@postgres:5432/ai_video
+      - REDIS_URL=redis://redis:6379
+      - RUN_SEED=false
+    volumes:
+      - uploads:/app/public/uploads
+      - images:/app/public/images
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["node", "worker/image-worker.mjs"]
 
 volumes:
-  ai_video_pg:
+  pgdata:      # PostgreSQL 数据持久化
+  redisdata:   # Redis 数据持久化
+  uploads:     # 用户上传 + 生成产物
+  videos:
+  images:
