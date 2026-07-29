@@ -13,8 +13,8 @@ echo "[entrypoint] 角色: ${ROLE}"
 echo "[entrypoint] 等待 PostgreSQL 就绪..."
 until node -e "
 const{PrismaClient}=require('@prisma/client');
-new PrismaClient().\$connect().then(()=>{console.log('ok');process.exit(0)}).catch(()=>process.exit(1));
-" 2>/dev/null; do
+new PrismaClient().\$connect().then(()=>{console.log('ok');process.exit(0)}).catch((e)=>{console.error('[entrypoint] db wait:', e.message);process.exit(1)});
+"; do
   sleep 2
 done
 echo "[entrypoint] PostgreSQL 已就绪"
